@@ -183,4 +183,13 @@ const noBand = KUISGenerator.generateNewsletterHTML({ ...testState, showEvents: 
 const tocNoBand = (noBand.match(/<nav class="toc"[\s\S]*?<\/nav>/) || [''])[0];
 assert.ok(tocNoBand.includes('href="#etkinlik-kayit"'), 'Without the band, the event card should stay in TOC');
 
+// Görsel odak noktası (object-position) ve grafik sığdırma (fit-contain) kontrolleri
+const framedHtml = KUISGenerator.generateNewsletterHTML({
+  ...testState,
+  cover: { ...testState.cover, imgPos: 'top', imgFit: 'cover' },
+  cards: [{ ...testState.cards[0], imgFit: 'contain' }]
+}, KUIS_ASSETS);
+assert.ok(framedHtml.includes('object-position:center 20%'), 'Top focal point must set object-position');
+assert.ok(framedHtml.includes('class="media fit-contain"') && framedHtml.includes('object-fit:contain'), 'Contain mode must apply fit-contain class and object-fit:contain');
+
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');
