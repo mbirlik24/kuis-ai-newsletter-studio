@@ -296,17 +296,22 @@
       tocItems = state.customToc.filter(t => t.labelTr && t.href);
     } else {
       const seenLabels = new Set();
+      const kucuk = t => t.toLocaleLowerCase('tr-TR');
+      const showEventsBand = state.showEvents && Array.isArray(state.events) && state.events.length;
+      // Etkinlikler bandı varsa "Bu sayıda" şeridinde yalnızca "Etkinlikler" görünür;
+      // "Etkinlik" etiketli kartlar ayrıca listelenmez (Neziha Hanım kararı, Aralık 2026)
+      if (showEventsBand) { seenLabels.add('etkinlik'); seenLabels.add('etkinlikler'); }
       cards.forEach(c => {
         const lblTr = (c.tocLabelTr || c.tagTr || '').trim();
-        if (!lblTr || seenLabels.has(lblTr.toLowerCase())) return;
-        seenLabels.add(lblTr.toLowerCase());
+        if (!lblTr || seenLabels.has(kucuk(lblTr))) return;
+        seenLabels.add(kucuk(lblTr));
         tocItems.push({
           labelTr: lblTr,
           labelEn: autoEnTag(lblTr, c.tocLabelEn || c.tagEn),
           href: `#${c._uid}`
         });
       });
-      if (state.showEvents && Array.isArray(state.events) && state.events.length) {
+      if (showEventsBand) {
         tocItems.push({ labelTr: 'Etkinlikler', labelEn: 'Events', href: '#etkinlikler' });
       }
     }
