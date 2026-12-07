@@ -275,6 +275,7 @@
   let cardSubTab = 'card';     // 'card' (Bülten Kartı) | 'page' (Açılan Sayfa)
   let activeEventId = null;    // null = clean list view; string = focused single-event editor
   let openAddons = {};         // per-card toggled addon chips: { quote, cite, link, btn, meta, urlInput }
+  let imgWarnings = {};        // { cover: '...', [cardId]: '...' } quiet low-res notices
   let showCoverUrlInput = false;
   let previewTheme = state.defaultTheme === 'dark' ? 'dark' : 'light';
   let previewDevice = 'desktop';
@@ -316,30 +317,82 @@
       .replace(/>/g, '&gt;');
   }
 
-  function compressImageFile(file, maxWidth, quality) {
+  // Akıllı görsel optimizasyonu: genişlik/yükseklik sınırı, şeffaf PNG'de beyaz zemin, hedef boyut bütçesi ve düşük çözünürlük kontrolü
+  function compressImageFile(file, opts) {
+    const { maxWidth = 1200, maxHeight = 900, targetMaxKB = 180, minWarnWidth = 400 } =
+      typeof opts === 'object' ? opts : { maxWidth: opts || 1200 };
+
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Dosya okunamadı'));
       reader.onload = () => {
         const dataUrl = reader.result;
-        if (file.type === 'image/svg+xml') { resolve(dataUrl); return; }
+        if (file.type === 'image/svg+xml') {
+          resolve({ dataUrl, lowResWarn: '' });
+          return;
+        }
         const img = new Image();
-        img.onerror = () => resolve(dataUrl);
+        img.onerror = () => resolve({ dataUrl, lowResWarn: '' });
         img.onload = () => {
-          let w = img.naturalWidth || img.width;
-          let h = img.naturalHeight || img.height;
-          if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+          const origW = img.naturalWidth || img.width;
+          const origH = img.naturalHeight || img.height;
+          const lowResWarn = origW < minWarnWidth
+            ? `Düşük çözünürlük (${origW}×${origH} px) — ekranda bulanık görünebilir.`
+            : '';
+
+          let w = origW, h = origH;
+          const ratio = Math.min(1, maxWidth / w, maxHeight / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          if (file.type === 'image/png' && w * h < 450000) resolve(canvas.toDataURL('image/png'));
-          else resolve(canvas.toDataURL('image/jpeg', quality || 0.85));
+          const ctx = canvas.getContext('2d');
+
+          const isPng = file.type === 'image/png';
+          if (isPng && w * h < 420000) {
+            ctx.drawImage(img, 0, 0, w, h);
+            const pngUrl = canvas.toDataURL('image/png');
+            if (Math.round(pngUrl.length * 0.75 / 1024) <= targetMaxKB * 1.4) {
+              resolve({ dataUrl: pngUrl, lowResWarn });
+              return;
+            }
+          }
+
+          // JPEG'e çevirirken şeffaf alanlar siyah olmasın diye beyaz zemin doldur
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          let out = canvas.toDataURL('image/jpeg', 0.85);
+          for (const q of [0.78, 0.70, 0.62]) {
+            if (Math.round(out.length * 0.75 / 1024) <= targetMaxKB) break;
+            out = canvas.toDataURL('image/jpeg', q);
+          }
+          resolve({ dataUrl: out, lowResWarn });
         };
         img.src = dataUrl;
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  function renderImgFrameBar(prefix, pos, fit) {
+    const p = pos || 'center';
+    const f = fit || 'cover';
+    return `
+      <div class="img-frame-bar">
+        <div class="mini-seg" title="Kadraj odağı (portre ve grup fotoğrafları için)">
+          <button type="button" class="${p === 'top' ? 'active' : ''}" data-${prefix}-pos="top">Üst</button>
+          <button type="button" class="${p === 'center' ? 'active' : ''}" data-${prefix}-pos="center">Orta</button>
+          <button type="button" class="${p === 'bottom' ? 'active' : ''}" data-${prefix}-pos="bottom">Alt</button>
+        </div>
+        <div class="mini-seg" title="Fotoğraflar için Doldur, grafik/şekiller için Sığdır">
+          <button type="button" class="${f === 'cover' ? 'active' : ''}" data-${prefix}-fit="cover">Doldur</button>
+          <button type="button" class="${f === 'contain' ? 'active' : ''}" data-${prefix}-fit="contain">Sığdır</button>
+        </div>
+      </div>`;
   }
 
   function computeCardSlugById(cardId) {
@@ -458,11 +511,13 @@
           </div>
           <input type="file" id="f-coverFile" accept="image/*" hidden>
           <div class="cover-card" id="cover-dropzone" title="Görseli değiştirmek için tıklayın">
-            ${cov.image ? `<img src="${escAttr(cov.image)}" alt="">` : ''}
+            ${cov.image ? `<img src="${escAttr(cov.image)}" alt="" style="${cov.imgFit === 'contain' ? 'object-fit:contain;background:#fff' : cov.imgPos === 'top' ? 'object-position:center 20%' : cov.imgPos === 'bottom' ? 'object-position:center 80%' : ''}">` : ''}
             <div class="overlay-bar">
               <button type="button" class="pill-btn" id="btn-coverUpload">Görsel Değiştir</button>
             </div>
           </div>
+          ${cov.image ? renderImgFrameBar('cov', cov.imgPos, cov.imgFit) : ''}
+          ${imgWarnings.cover ? `<div class="img-warn">${escAttr(imgWarnings.cover)}</div>` : ''}
           ${showCoverUrlInput ? `<input type="url" id="f-coverUrl" value="${cov.image && !cov.image.startsWith('data:') ? escAttr(cov.image) : ''}" placeholder="https://... görsel adresi yapıştırın">` : ''}
         </div>
 
@@ -574,10 +629,21 @@
     fileInput?.addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
-      cov.image = await compressImageFile(file, 1500, 0.86);
+      const res = await compressImageFile(file, { maxWidth: 1500, maxHeight: 1000, targetMaxKB: 220, minWarnWidth: 600 });
+      cov.image = res.dataUrl;
+      imgWarnings.cover = res.lowResWarn;
       previewDetailSlug = null;
       onDataChanged(true);
     });
+    host.querySelectorAll('[data-cov-pos]').forEach(b => b.addEventListener('click', () => {
+      cov.imgPos = b.getAttribute('data-cov-pos');
+      cov.imgFit = 'cover';
+      onDataChanged(true);
+    }));
+    host.querySelectorAll('[data-cov-fit]').forEach(b => b.addEventListener('click', () => {
+      cov.imgFit = b.getAttribute('data-cov-fit');
+      onDataChanged(true);
+    }));
   }
 
   // ---------------- TAB 2: İÇERİKLER (CLEAN LIST <-> FOCUSED SINGLE EDITOR) ----------------
@@ -718,7 +784,7 @@
           <div>
             <input type="file" id="fc-file" accept="image/*" hidden>
             <div class="thumb-uploader" id="fc-thumb-box">
-              ${c.image ? `<img src="${escAttr(c.image)}" alt="">` : '<span>+ Görsel</span>'}
+              ${c.image ? `<img src="${escAttr(c.image)}" alt="" style="${c.imgFit === 'contain' ? 'object-fit:contain;background:#fff' : c.imgPos === 'top' ? 'object-position:center 20%' : c.imgPos === 'bottom' ? 'object-position:center 80%' : ''}">` : '<span>+ Görsel</span>'}
               <div class="hover-cap">Görsel Seç</div>
             </div>
             <div class="thumb-links">
@@ -748,6 +814,9 @@
             </div>
           </div>
         </div>
+
+        ${c.image ? renderImgFrameBar('card', c.imgPos, c.imgFit) : ''}
+        ${imgWarnings[c.id] ? `<div class="img-warn">${escAttr(imgWarnings[c.id])}</div>` : ''}
 
         ${addons.urlInput ? `
         <input type="url" id="fc-img-url" value="${c.image && !c.image.startsWith('data:') ? escAttr(c.image) : ''}" placeholder="https://... görsel adresi yapıştırın">
@@ -926,11 +995,23 @@
     fileInp?.addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
-      c.image = await compressImageFile(file, 1200, 0.85);
+      const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 165, minWarnWidth: 400 });
+      c.image = res.dataUrl;
+      imgWarnings[c.id] = res.lowResWarn;
       onDataChanged(true);
     });
+    host.querySelectorAll('[data-card-pos]').forEach(b => b.addEventListener('click', () => {
+      c.imgPos = b.getAttribute('data-card-pos');
+      c.imgFit = 'cover';
+      onDataChanged(true);
+    }));
+    host.querySelectorAll('[data-card-fit]').forEach(b => b.addEventListener('click', () => {
+      c.imgFit = b.getAttribute('data-card-fit');
+      onDataChanged(true);
+    }));
     document.getElementById('fc-clear-img')?.addEventListener('click', () => {
       c.image = '';
+      imgWarnings[c.id] = '';
       onDataChanged(true);
     });
     document.getElementById('fc-toggle-url')?.addEventListener('click', () => {
@@ -946,7 +1027,8 @@
     detailFileInp?.addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
-      c.detailImage = await compressImageFile(file, 1400, 0.86);
+      const res = await compressImageFile(file, { maxWidth: 1400, maxHeight: 1050, targetMaxKB: 200, minWarnWidth: 500 });
+      c.detailImage = res.dataUrl;
       onDataChanged(true);
     });
 
@@ -1437,7 +1519,12 @@
       if (!confirm(`${eksikEn.length} alanın İngilizcesi boş. EN sayfasında bu alanlar Türkçe görünecek:\n\n${liste}\n\nYine de indirilsin mi?`)) return;
     }
     const html = generateNewsletterHTML(state, A);
-    triggerDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), buildExportFilename('html'));
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const sizeMB = blob.size / (1024 * 1024);
+    if (sizeMB > 3.5) {
+      if (!confirm(`Oluşturulan HTML dosyası ${sizeMB.toFixed(1)} MB boyutunda (çok sayıda yüksek görsel içeriyor). Yine de indirilsin mi?`)) return;
+    }
+    triggerDownload(blob, buildExportFilename('html'));
   });
 
   document.getElementById('btn-save-json')?.addEventListener('click', () => {

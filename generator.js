@@ -173,6 +173,18 @@
     return s;
   }
 
+  function buildImgStyle(pos, fit) {
+    const parts = [];
+    if (fit === 'contain') {
+      parts.push('object-fit:contain');
+    } else if (pos === 'top') {
+      parts.push('object-position:center 20%');
+    } else if (pos === 'bottom') {
+      parts.push('object-position:center 80%');
+    }
+    return parts.length ? ` style="${parts.join(';')}"` : '';
+  }
+
   function renderRichBody(rawText) {
     const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
     if (!text) return '';
@@ -336,9 +348,11 @@
       coverHref = targetCard ? `#${targetCard._uid}` : '#';
     }
 
+    const coverFitCls = cov.imgFit === 'contain' ? ' fit-contain' : '';
+    const coverImgStyle = buildImgStyle(cov.imgPos, cov.imgFit);
     const coverHtml = cov.show === false ? '' : `
-    <figure class="cover">
-      <img data-asset-key="cover" src="${esc(cov.image || A.sampleCover || '')}" alt="${esc(cov.altTr || cov.titleTr || 'Kapak görseli')}">
+    <figure class="cover${coverFitCls}">
+      <img data-asset-key="cover" src="${esc(cov.image || A.sampleCover || '')}" alt="${esc(cov.altTr || cov.titleTr || 'Kapak görseli')}"${coverImgStyle}>
       <figcaption><h1><a href="${esc(coverHref)}"${coverExtraAttr}>${renderBilingualInline(cov.titleTr, cov.titleEn)}</a></h1>${
         (cov.topicsTr || cov.topicsEn)
           ? `<span class="topics">${renderBilingualInline(cov.topicsTr, cov.topicsEn)}</span>`
@@ -383,8 +397,10 @@
         ? `\n        <a class="more" href="${esc(btnHref)}"${btnAttrs}>${renderActionLabel(btnTr, btnEn)}</a>`
         : '';
 
+      const mediaFitCls = c.imgFit === 'contain' ? ' fit-contain' : '';
+      const cardImgStyle = buildImgStyle(c.imgPos, c.imgFit);
       const mediaHtml = c.image
-        ? `<div class="media"><img data-asset-key="card-${c._idx}" src="${esc(c.image)}" alt="${esc(c.altTr || c.titleTr || '')}">${
+        ? `<div class="media${mediaFitCls}"><img data-asset-key="card-${c._idx}" src="${esc(c.image)}" alt="${esc(c.altTr || c.titleTr || '')}"${cardImgStyle}>${
             c.tagTr ? `<span class="tag${tagColorClass}">${renderBilingualInline(c.tagTr, autoEnTag(c.tagTr, c.tagEn))}</span>` : ''
           }${c.credit ? `<span class="credit">${esc(c.credit)}</span>` : ''}</div>`
         : '';
@@ -472,11 +488,13 @@ ${itemsHtml}
       const tagColorClass = c.tagColor === 'blue' ? ' pub' : c.tagColor === 'teal' ? ' evt' : c.tagColor === 'navy' ? ' nav' : '';
       const useSharedCardImg = !c.detailImage && Boolean(c.image);
       const heroImg = c.detailImage || c.image || '';
+      const heroFitCls = c.imgFit === 'contain' ? ' fit-contain' : '';
+      const heroImgStyle = buildImgStyle(c.imgPos, c.imgFit);
       const heroImgTag = !heroImg
         ? ''
         : useSharedCardImg
-          ? `<img data-reuse-asset="card-${c._idx}" alt="${esc(c.altTr || c.titleTr || '')}">`
-          : `<img data-asset-key="card-detail-${c._idx}" src="${esc(c.detailImage)}" alt="${esc(c.altTr || c.titleTr || '')}">`;
+          ? `<img data-reuse-asset="card-${c._idx}" alt="${esc(c.altTr || c.titleTr || '')}"${heroImgStyle}>`
+          : `<img data-asset-key="card-detail-${c._idx}" src="${esc(c.detailImage)}" alt="${esc(c.altTr || c.titleTr || '')}"${heroImgStyle}>`;
 
       const fullTrSource = (c.fullContentTr && c.fullContentTr.trim()) ? c.fullContentTr : c.summaryTr;
       const fullEnSource = (c.fullContentEn && c.fullContentEn.trim())
@@ -537,7 +555,7 @@ ${itemsHtml}
       </nav>
       <div class="sheet detail-sheet">
         <article class="card detail-article">
-          ${heroImgTag ? `<div class="detail-hero">${heroImgTag}${c.credit ? `<span class="credit">${esc(c.credit)}</span>` : ''}</div>` : ''}
+          ${heroImgTag ? `<div class="detail-hero${heroFitCls}">${heroImgTag}${c.credit ? `<span class="credit">${esc(c.credit)}</span>` : ''}</div>` : ''}
           <div class="detail-content">
             <div class="detail-head-row">
               ${c.tagTr ? `<span class="tag${tagColorClass}">${renderBilingualInline(c.tagTr, autoEnTag(c.tagTr, c.tagEn))}</span>` : ''}
@@ -744,6 +762,10 @@ ${fontHead}
   .card.no-media { grid-template-columns: 1fr !important; grid-template-rows: auto !important; }
   .inline-tag-row { margin-bottom: 6px; }
   .card .media { background: #0b1735; position: relative; }
+  .card .media.fit-contain, .cover.fit-contain, .detail-hero.fit-contain { background: #ffffff; }
+  :root:not(.light) .card .media.fit-contain,
+  :root:not(.light) .cover.fit-contain,
+  :root:not(.light) .detail-hero.fit-contain { background: #0d1d42; }
   .card .media img { width: 100%; height: 100%; object-fit: cover; }
   .card .body { position: relative; padding: 14px 16px 14px; }
 

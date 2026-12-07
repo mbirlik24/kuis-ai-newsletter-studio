@@ -867,9 +867,48 @@ details.quiet .quiet-body {
   .list-actions { opacity: 1; }
 }
 
-/* ---------- Sürükle-bırak ---------- */
+/* ---------- Sürükle-bırak & Görsel Kadraj Çubuğu ---------- */
 .is-drop-target { outline: 2px dashed var(--red); outline-offset: 3px; }
 .list-card[draggable="true"] { cursor: grab; }
 .list-card.is-dragging { opacity: .45; }
 .list-card.drop-before { box-shadow: 0 -3px 0 0 var(--blue); }
 .list-card.drop-after { box-shadow: 0 3px 0 0 var(--blue); }
+
+.img-frame-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mini-seg {
+  display: inline-flex;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px;
+}
+.mini-seg button {
+  border: 0;
+  background: transparent;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--mute);
+  cursor: pointer;
+}
+.mini-seg button.active {
+  background: #fff;
+  color: var(--navy);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 27, 62, .08);
+}
+.img-warn {
+  font-size: 11px;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
