@@ -374,8 +374,8 @@
 
   let currentBlobUrl = null;
   function updatePreview() {
-    const html = generateNewsletterHTML(state, A);
-    const qs = lang === 'en' ? '?lang=en' : '';
+    const html = generateNewsletterHTML(state, A, { previewLang: lang });
+    const qs = ''; // blob: adreslerine ?lang=en eklenemez; dil previewLang ile HTML'in içine verilir
     let hash = '';
     if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
     else if (previewTheme === 'dark') hash = '#dark';
@@ -595,7 +595,7 @@
         const tag = (isEn ? (c.tagEn || c.tagTr) : c.tagTr) || 'İçerik';
         const title = (isEn ? (c.titleEn || c.titleTr) : c.titleTr) || 'Başlıksız içerik';
         return `
-        <div class="list-card" data-edit-card="${escAttr(c.id)}">
+        <div class="list-card" data-edit-card="${escAttr(c.id)}" draggable="true" data-drag-list="cards" data-drag-idx="${idx}">
           <div class="list-thumb">${c.image ? `<img src="${escAttr(c.image)}" alt="">` : 'Metin'}</div>
           <div class="list-info">
             <div class="list-meta"><span class="dot${dotCls}"></span><span>${escAttr(tag)}</span><span>· ${layoutLabel(c.layout)}</span></div>
@@ -1031,7 +1031,7 @@
         const mObj = singleMonths.find(m => m.id === ev.monthId) || singleMonths[11];
         const dateBadge = isTba ? 'YAKINDA' : `${ev.day || '01'} ${mObj.shortTr}`;
         return `
-        <div class="list-card" data-edit-ev="${escAttr(ev.id)}">
+        <div class="list-card" data-edit-ev="${escAttr(ev.id)}" draggable="true" data-drag-list="events" data-drag-idx="${idx}">
           <div class="list-thumb" style="font-size:10.5px;color:#cfe3f7">${escAttr(dateBadge)}</div>
           <div class="list-info">
             <div class="list-meta"><span class="dot navy"></span><span>${escAttr((isEn ? (ev.kindEn || ev.kindTr) : ev.kindTr) || 'Etkinlik')}</span></div>
@@ -1409,6 +1409,11 @@
   }
 
   document.getElementById('btn-export-html')?.addEventListener('click', () => {
+    const eksikEn = (window.KUISGenerator.findMissingEn || (() => []))(state);
+    if (eksikEn.length) {
+      const liste = eksikEn.slice(0, 12).map(x => '• ' + x).join('\n') + (eksikEn.length > 12 ? `\n… ve ${eksikEn.length - 12} alan daha` : '');
+      if (!confirm(`${eksikEn.length} alanın İngilizcesi boş. EN sayfasında bu alanlar Türkçe görünecek:\n\n${liste}\n\nYine de indirilsin mi?`)) return;
+    }
     const html = generateNewsletterHTML(state, A);
     triggerDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), buildExportFilename('html'));
   });
@@ -1418,9 +1423,9 @@
   });
 
   document.getElementById('btn-open-tab')?.addEventListener('click', () => {
-    const html = generateNewsletterHTML(state, A);
+    const html = generateNewsletterHTML(state, A, { previewLang: lang });
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    const qs = lang === 'en' ? '?lang=en' : '';
+    const qs = ''; // blob: adreslerine ?lang=en eklenemez
     let hash = '';
     if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
     else if (previewTheme === 'dark') hash = '#dark';
@@ -1482,6 +1487,83 @@
       alert('Dosya okunurken hata oluştu: ' + err.message);
     }
     importInput.value = '';
+  });
+
+  // ---------------- SÜRÜKLE-BIRAK ----------------
+  // a) Görsel alanlarına bilgisayardan dosya bırakma (tıklayıp seçmeyle aynı yol: ilgili file input'un change olayı)
+  const DROP_TARGETS = { 'cover-dropzone': 'f-coverFile', 'fc-thumb-box': 'fc-file', 'fc-detail-drop': 'fc-detail-file' };
+  const dropZoneOf = el => {
+    if (!el || !el.closest) return null;
+    for (const id in DROP_TARGETS) { const z = el.closest('#' + id); if (z) return z; }
+    return null;
+  };
+  const clearDropMarks = () => document.querySelectorAll('.is-drop-target').forEach(z => z.classList.remove('is-drop-target'));
+  const hasFiles = e => !!(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files'));
+  ['dragenter', 'dragover'].forEach(type => document.addEventListener(type, e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); // görsel başka yere bırakılınca tarayıcı sayfadan çıkıp çalışmayı kaybetmesin
+    clearDropMarks();
+    const z = dropZoneOf(e.target);
+    if (z) z.classList.add('is-drop-target');
+    e.dataTransfer.dropEffect = z ? 'copy' : 'none';
+  }));
+  document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDropMarks(); });
+  document.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    clearDropMarks();
+    const z = dropZoneOf(e.target);
+    const input = z && document.getElementById(DROP_TARGETS[z.id]);
+    if (!input) return;
+    const file = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+    if (!file) { alert('Lütfen bir görsel dosyası bırakın (jpg, png, webp).'); return; }
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  // b) İçerik ve etkinlik listesinde kartları sürükleyerek sıralama (oklar da çalışmaya devam eder)
+  let dragRow = null;
+  document.addEventListener('dragstart', e => {
+    const row = e.target.closest && e.target.closest('[data-drag-list]');
+    if (!row) return;
+    dragRow = { list: row.getAttribute('data-drag-list'), from: +row.getAttribute('data-drag-idx') };
+    row.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', 'kuis-row'); } catch (err) {}
+  });
+  document.addEventListener('dragover', e => {
+    if (!dragRow) return;
+    const row = e.target.closest && e.target.closest('[data-drag-list]');
+    if (!row || row.getAttribute('data-drag-list') !== dragRow.list) return;
+    e.preventDefault();
+    document.querySelectorAll('.drop-before, .drop-after').forEach(r => r.classList.remove('drop-before', 'drop-after'));
+    const r = row.getBoundingClientRect();
+    row.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+  });
+  document.addEventListener('drop', e => {
+    if (!dragRow) return;
+    const row = e.target.closest && e.target.closest('[data-drag-list]');
+    const arr = dragRow.list === 'cards' ? state.cards : state.events;
+    if (row && row.getAttribute('data-drag-list') === dragRow.list) {
+      e.preventDefault();
+      const r = row.getBoundingClientRect();
+      let to = +row.getAttribute('data-drag-idx') + (e.clientY < r.top + r.height / 2 ? 0 : 1);
+      const from = dragRow.from;
+      if (to > from) to -= 1;
+      if (to !== from && from >= 0 && from < arr.length) {
+        const [moved] = arr.splice(from, 1);
+        arr.splice(to, 0, moved);
+        dragRow = null;
+        onDataChanged(true);
+        return;
+      }
+    }
+  });
+  document.addEventListener('dragend', () => {
+    dragRow = null;
+    document.querySelectorAll('.is-dragging, .drop-before, .drop-after').forEach(r => r.classList.remove('is-dragging', 'drop-before', 'drop-after'));
   });
 
   renderAllPanels();

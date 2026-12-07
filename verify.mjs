@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'assets-data.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'fonts-data.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'generator.js'), 'utf8'), sandbox);
 
 const { KUIS_ASSETS, KUISGenerator } = sandbox.window;
@@ -147,5 +148,31 @@ const minimalHtml = KUISGenerator.generateNewsletterHTML({
 assert.ok(!minimalHtml.includes('Abonelikten çık'), 'Unsubscribe should be hidden when disabled');
 assert.ok(!minimalHtml.includes('class="toc"'), 'TOC should be hidden when disabled');
 assert.ok(!minimalHtml.includes('class="detail-related"'), 'Related stories should be hidden when disabled');
+
+// Font gömülü olmalı: çıktıda Google Fonts'a (dış bağımlılık) istek kalmamalı
+assert.ok(html.includes("font-family:'Poppins'") && html.includes('data:font/woff2;base64,'), 'Poppins font must be embedded');
+assert.ok(!html.includes('fonts.googleapis.com'), 'Output must not depend on Google Fonts');
+const extUrls = [...html.matchAll(/(?:src|href)=["'](https?:[^"']+)["']/g)].map(m => m[1])
+  .filter(u => /\.(css|js|woff2?|ttf)(\?|$)/i.test(u));
+assert.deepEqual(extUrls, [], 'No external CSS/JS/font resources allowed: ' + extUrls.join(', '));
+
+// Eksik İngilizce kontrolü: EN boş + Türkçe karakter = uyarı; otomatik çevrilen etiket/buton = uyarı yok
+const missing = KUISGenerator.findMissingEn(testState);
+// Örnekte yalnızca alıntının İngilizcesi gerçekten eksik; "Prof. Dr. Speaker · Koç University" özel isim, uyarılmamalı
+assert.equal(missing.length, 1, 'Only the untranslated quote should be flagged: ' + missing.join(' | '));
+assert.ok(missing[0].endsWith('alıntı'), 'Untranslated quote must be flagged');
+assert.equal(KUISGenerator.findMissingEn({ ...testState, events: [{ ...testState.events[0], subtitleTr: 'Tarih yakında duyurulacak' }] }).filter(x => x.startsWith('Etkinlik')).length, 1, 'Turkish subtitle must be flagged');
+const trOnly = { ...testState, cards: [{ ...testState.cards[1], titleEn: '', summaryEn: '', tagEn: '', buttonEn: '' }], events: [] };
+const m2 = KUISGenerator.findMissingEn(trOnly);
+assert.ok(m2.some(x => x.endsWith('başlık')), 'Missing EN title must be flagged');
+assert.ok(m2.some(x => x.endsWith('özet')), 'Missing EN summary must be flagged');
+assert.ok(!m2.some(x => x.endsWith('etiket')), '"Etkinlik" tag auto-translates, must not be flagged');
+assert.ok(!m2.some(x => x.endsWith('buton')), '"Kayıt →" auto-translates, must not be flagged');
+assert.equal(KUISGenerator.findMissingEn({ ...trOnly, showLangSwitch: false }).length, 0, 'No EN check when TR/EN switch is off');
+
+// Stüdyo önizlemesi EN açılabilmeli; indirilen dosya varsayılan olarak TR açılmalı
+const enPreview = KUISGenerator.generateNewsletterHTML(testState, KUIS_ASSETS, { previewLang: 'en' });
+assert.ok(enPreview.includes("qs.get('lang') === 'en' || true"), 'EN preview must force English');
+assert.ok(html.includes("qs.get('lang') === 'en')") && !html.includes("|| true)"), 'Exported HTML must not force English');
 
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');

@@ -781,3 +781,10 @@ details.quiet .quiet-body {
 @media (max-width: 1020px) {
   .workspace { grid-template-columns: 390px 1fr; }
 }
+
+/* ---------- Sürükle-bırak ---------- */
+.is-drop-target { outline: 2px dashed var(--red); outline-offset: 3px; }
+.list-card[draggable="true"] { cursor: grab; }
+.list-card.is-dragging { opacity: .45; }
+.list-card.drop-before { box-shadow: 0 -3px 0 0 var(--blue); }
+.list-card.drop-after { box-shadow: 0 3px 0 0 var(--blue); }
