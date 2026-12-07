@@ -391,7 +391,7 @@
 
     const deskFrame = document.getElementById('preview-frame-desktop');
     const mobFrame = document.getElementById('preview-frame-mobile');
-    if (previewDevice === 'mobile') {
+    if (previewDevice === 'mobile' && window.innerWidth > 860) {
       if (mobFrame) mobFrame.src = targetUrl;
     } else {
       if (deskFrame) deskFrame.src = targetUrl;
@@ -1359,13 +1359,35 @@
     document.querySelectorAll('#preview-theme-seg button').forEach(b =>
       b.classList.toggle('active', b.getAttribute('data-theme') === previewTheme));
 
-    const isMob = previewDevice === 'mobile';
+    const isMob = previewDevice === 'mobile' && window.innerWidth > 860;
     const deskShell = document.getElementById('desktop-shell');
     const phoneWrap = document.getElementById('phone-stage-wrap');
     if (deskShell) deskShell.hidden = isMob;
     if (phoneWrap) phoneWrap.hidden = !isMob;
     if (isMob) requestAnimationFrame(fitPhoneToStage);
   }
+
+  window.addEventListener('resize', () => {
+    const isNarrow = window.innerWidth <= 860;
+    if (!isNarrow && document.body.classList.contains('mobile-show-preview')) {
+      document.body.classList.remove('mobile-show-preview');
+    }
+    syncToolbarUI();
+  });
+
+  // Mobil Düzenle / Önizle geçişi
+  document.querySelectorAll('#mobile-view-bar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const showPrev = btn.getAttribute('data-mview') === 'preview';
+      document.body.classList.toggle('mobile-show-preview', showPrev);
+      document.querySelectorAll('#mobile-view-bar button').forEach(b =>
+        b.classList.toggle('active', b === btn));
+      if (showPrev) {
+        syncToolbarUI();
+        schedulePreview(true);
+      }
+    });
+  });
 
   document.querySelectorAll('#preview-device-seg button').forEach(btn => {
     btn.addEventListener('click', () => {
