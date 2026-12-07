@@ -724,11 +724,13 @@ ${fontHead}
           background: linear-gradient(90deg, #081430 0%, #0c1b3e 55%, #102857 100%); }
   .mast > * { position: relative; }
   .mast .logo-link { display: flex; align-items: center; }
-  .mast .logo { height: 38px; display: block; }
-  .mast .rule { width: 1px; height: 38px; background: rgba(255,255,255,.3); }
+  .mast .logo { height: 48px; display: block; }
+  .mast .rule { width: 1px; height: 46px; background: rgba(255,255,255,.3); }
   
   /* BÜLTEN / NEWSLETTER · iki yerleşim seçeneği: solda (varsayılan) / sağda (?baslik=sag veya tıkla) */
-  .mast-title { font: 700 22px/1 'Poppins', sans-serif; color: #fff; letter-spacing: .06em; text-transform: uppercase;
+  /* BÜLTEN yazısı, logodaki KUIS harfleriyle aynı hizada dursun (logo görselinin üstünde düğüm çizimi var) */
+  .mast-title { top: 5px;
+                font: 700 22px/1 'Poppins', sans-serif; color: #fff; letter-spacing: .06em; text-transform: uppercase;
                 cursor: pointer; user-select: none; }
   :root.title-right .mast .rule { display: none; }
   :root.title-right .mast .mast-title { margin-left: auto; }
@@ -908,8 +910,8 @@ ${fontHead}
   .foot .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; border-top: 3px solid var(--ku-red); }
   .foot .logos { display: flex; align-items: center; gap: 18px; }
   .foot .logos img.ku { height: 34px; }
-  .foot .logos .rule { width: 1px; height: 36px; background: rgba(255,255,255,.35); }
-  .foot .logos img.kuis { height: 36px; }
+  .foot .logos .rule { width: 1px; height: 44px; background: rgba(255,255,255,.35); }
+  .foot .logos img.kuis { height: 44px; }
   .foot .social { display: flex; gap: 8px; }
   .foot .social a { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #fff; display: grid; place-items: center; }
   .foot .social svg { width: 14px; height: 14px; fill: #fff; }
@@ -930,9 +932,9 @@ ${fontHead}
     .tabs { display: flex; justify-content: flex-end; padding: 8px 0 0; }
     .tabs a, .tabs span.issue-badge { white-space: nowrap; padding: 6px 8px; font-size: 11px; }
     .mast { padding: 0 16px; height: 60px; gap: 10px; }
-    .mast .logo { height: 28px; }
-    .mast .rule { height: 28px; }
-    .mast-title { font-size: 17px; }
+    .mast .logo { height: 36px; }
+    .mast .rule { height: 34px; }
+    .mast-title { font-size: 17px; top: 3px; }
     .month { height: 30px; font-size: 11px; }
     .month .cur { font-size: 11px; padding: 0 10px; }
     .toc { height: 30px; padding: 0 6px 0 0; font-size: 11.5px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
