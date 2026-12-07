@@ -728,7 +728,9 @@ ${fontHead}
   .mast .rule { width: 1px; height: 46px; background: rgba(255,255,255,.3); }
   
   /* BÜLTEN / NEWSLETTER · iki yerleşim seçeneği: solda (varsayılan) / sağda (?baslik=sag veya tıkla) */
-  .mast-title { font: 700 22px/1 'Poppins', sans-serif; color: #fff; letter-spacing: .06em; text-transform: uppercase;
+  /* BÜLTEN yazısı, logodaki KUIS harfleriyle aynı hizada dursun (logo görselinin üstünde düğüm çizimi var) */
+  .mast-title { top: 5px;
+                font: 700 22px/1 'Poppins', sans-serif; color: #fff; letter-spacing: .06em; text-transform: uppercase;
                 cursor: pointer; user-select: none; }
   :root.title-right .mast .rule { display: none; }
   :root.title-right .mast .mast-title { margin-left: auto; }
@@ -932,7 +934,7 @@ ${fontHead}
     .mast { padding: 0 16px; height: 60px; gap: 10px; }
     .mast .logo { height: 36px; }
     .mast .rule { height: 34px; }
-    .mast-title { font-size: 17px; }
+    .mast-title { font-size: 17px; top: 3px; }
     .month { height: 30px; font-size: 11px; }
     .month .cur { font-size: 11px; padding: 0 10px; }
     .toc { height: 30px; padding: 0 6px 0 0; font-size: 11.5px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
