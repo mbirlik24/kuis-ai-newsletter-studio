@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KUIS AI · Bülten Stüdyosu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- SADE ÜST ÇUBUK -->
+  <header class="topbar">
+    <div class="brand">
+      <img id="studio-logo" alt="KUIS AI">
+      <span class="divider"></span>
+      <span class="brand-title">BÜLTEN</span>
+    </div>
+
+    <div class="top-actions">
+      <div class="lang-switch" id="global-lang-seg" title="Düzenleme ve önizleme dili">
+        <button type="button" class="active" data-glang="tr">TR</button>
+        <button type="button" data-glang="en">EN</button>
+      </div>
+
+      <div class="menu-wrap">
+        <button type="button" class="btn-ghost" id="btn-file-menu"><span>Dosya</span><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="dropdown-menu" id="file-dropdown" hidden>
+          <button type="button" id="btn-import">Eski HTML / Taslak Yükle</button>
+          <button type="button" id="btn-save-json">Taslak Yedeği İndir (.json)</button>
+          <hr>
+          <button type="button" class="danger" id="btn-reset">Örnek Şablona Sıfırla</button>
+        </div>
+      </div>
+      <input type="file" id="import-file-input" accept=".html,.htm,.json" hidden>
+
+      <button type="button" class="btn-download" id="btn-export-html"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>HTML İndir</span></button>
+    </div>
+  </header>
+
+  <!-- ÇALIŞMA ALANI -->
+  <div class="workspace">
+
+    <!-- SOL: SADELEŞTİRİLMİŞ EDİTÖR -->
+    <aside class="editor-pane">
+      <nav class="nav-tabs" id="editor-tabs">
+        <button type="button" class="nav-tab active" data-tab="issue">Kapak</button>
+        <button type="button" class="nav-tab" data-tab="cards">İçerikler</button>
+        <button type="button" class="nav-tab" data-tab="events">Etkinlikler</button>
+        <button type="button" class="nav-tab" data-tab="footer">Ayarlar</button>
+      </nav>
+
+      <div class="editor-scroll" id="editor-scroll">
+        <div class="tab-panel active" data-panel="issue" id="panel-issue"></div>
+        <div class="tab-panel" data-panel="cards" id="panel-cards"></div>
+        <div class="tab-panel" data-panel="events" id="panel-events"></div>
+        <div class="tab-panel" data-panel="footer" id="panel-footer"></div>
+      </div>
+    </aside>
+
+    <!-- SAĞ: CANLI ÖNİZLEME (MASAÜSTÜ & GERÇEK TELEFON BOYUTU) -->
+    <section class="preview-pane">
+      <div class="preview-bar">
+        <div class="seg" id="preview-device-seg">
+          <button type="button" class="active" data-device="desktop">Masaüstü</button>
+          <button type="button" data-device="mobile">Telefon</button>
+        </div>
+
+        <div class="preview-right">
+          <div class="seg" id="preview-theme-seg">
+            <button type="button" class="active" data-theme="light">Açık</button>
+            <button type="button" data-theme="dark">Koyu</button>
+          </div>
+          <button type="button" class="btn-open" id="btn-open-tab" title="Yeni sekmede tam ekran aç"><span>Tam Ekran</span><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button>
+        </div>
+      </div>
+
+      <div class="preview-stage" id="preview-stage">
+        <!-- Masaüstü Kabuğu -->
+        <div class="desktop-shell" id="desktop-shell">
+          <iframe id="preview-frame-desktop" title="Masaüstü Önizleme"></iframe>
+        </div>
+
+        <!-- Gerçek 9:19.5 Akıllı Telefon Kabuğu (390 × 844, otomatik ölçekli) -->
+        <div class="phone-stage-wrap" id="phone-stage-wrap" hidden>
+          <div class="phone-device" id="phone-device">
+            <div class="phone-notch"><span></span></div>
+            <div class="phone-screen">
+              <iframe id="preview-frame-mobile" title="Telefon Önizleme"></iframe>
+            </div>
+            <div class="phone-home-bar"><span></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="assets-data.js"></script>
+  <script src="generator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

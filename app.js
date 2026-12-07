@@ -1,0 +1,1490 @@
+// KUIS AI Newsletter Studio — Minimal, distraction-free UX with 100% full capability
+(function () {
+  const STORAGE_KEY = 'kuis_ai_newsletter_studio_v1';
+  const A = window.KUIS_ASSETS || {};
+  const { MONTHS, generateNewsletterHTML, getMonthMeta, slugify } = window.KUISGenerator;
+
+  // Lucide Icons (MIT open-source, clean stroke-width 2.25)
+  const ICO = {
+    arrowLeft: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
+    arrowRight: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+    chevronLeft: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+    chevronRight: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>',
+    arrowUp: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+    arrowDown: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+    x: '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
+  };
+
+  function createDefaultState() {
+    return {
+      issueNumber: '15',
+      monthMode: 'preset',
+      monthId: '11-12',
+      year: '2026',
+      customPeriodTr: '',
+      customPeriodEn: '',
+      prevIssueUrl: 'https://ai.ku.edu.tr/media/newsletter/',
+      nextIssueUrl: '',
+      archiveUrl: 'https://ai.ku.edu.tr/media/newsletter/',
+      showIssueBadge: true,
+      showLangSwitch: true,
+      showMonthNav: true,
+      showArchiveLink: true,
+      showToc: true,
+      showSocial: true,
+      showFooterArchive: true,
+      showUnsubscribe: true,
+      showRelatedInDetail: true,
+      titlePosition: 'left',
+      defaultTheme: 'light',
+
+      cover: {
+        show: true,
+        image: A.sampleCover || '',
+        titleTr: 'Büyük Dil Modellerinde Çok Modlu Akıl Yürütme Mimarisi',
+        titleEn: 'Multimodal Reasoning Architecture in Large Language Models',
+        topicsTr: 'Büyük Dil Modelleri · Konferans Sunumu · Yeni Yayın · Bilim Söyleşisi',
+        topicsEn: 'Large Language Models · Conference Talk · New Paper · Science Talk',
+        altTr: 'Örnek kapak görseli',
+        credit: '',
+        linkMode: 'detail',
+        targetCardId: 'c1',
+        customUrl: ''
+      },
+
+      cards: [
+        {
+          id: 'c1',
+          anchorId: 'arastirma',
+          layout: 'side-left',
+          tagTr: 'Araştırma',
+          tagEn: 'Research',
+          tagColor: 'red',
+          image: A.sampleNews1 || '',
+          detailImage: '',
+          altTr: 'Örnek görsel: yapay zekâ araştırması',
+          credit: '',
+          titleTr: 'Büyük Dil Modellerinde Çok Modlu Akıl Yürütme Üzerine Yeni Yaklaşım',
+          titleEn: 'A Novel Multimodal Reasoning Approach in Large Language Models',
+          summaryTr: 'Merkez araştırmacılarımız, karmaşık görsel ve metinsel verileri eşzamanlı işleyen yeni nesil bir akıl yürütme mimarisi geliştirdi. Geliştirilen yaklaşım, çıkarım doğruluğu ve model güvenilirliğinde literatürün ötesine geçen sonuçlar ortaya koyuyor.',
+          summaryEn: 'Our researchers developed a next-generation multimodal reasoning architecture that simultaneously processes visual and textual data, achieving results beyond current literature in inference accuracy and reliability.',
+          quoteTr: '“Geliştirdiğimiz mimari, modellerin karmaşık senaryolardaki karar alma adımlarını çok daha şeffaf ve denetlenebilir kılıyor.”',
+          quoteEn: '“The architecture we developed makes the decision-making steps of models in complex scenarios much more transparent and verifiable.”',
+          quoteAuthorTr: 'Dr. Ad Soyad, Baş Araştırmacı',
+          quoteAuthorEn: 'Dr. Name Surname, Lead Researcher',
+          citationTr: '',
+          citationEn: '',
+          citationVenueTr: '',
+          citationVenueEn: '',
+          citationYear: '',
+          authorMetaTr: 'KUIS AI Araştırma Ekibi',
+          authorMetaEn: 'KUIS AI Research Team',
+          buttonTr: 'Devamı →',
+          buttonEn: 'Read more →',
+          actionMode: 'detail',
+          fullContentTr: 'Koç Üniversitesi İş Bankası Yapay Zekâ Araştırma Merkezi (KUIS AI) bünyesinde yürütülen çalışmada, büyük dil modellerinin görsel ve metinsel bağlamları aynı anda muhakeme edebilmesini sağlayan yeni bir çok modlu mimari geliştirildi.\n\n## Şeffaf ve Denetlenebilir Çıkarım Adımları\n\nMevcut çok modlu modeller genellikle nihai yanıtı tek aşamada üretirken ara akıl yürütme adımlarını gizli tutar. Yeni yaklaşım, görsel kanıt bölgeleri ile metinsel çıkarım zincirlerini eşleştirerek her karar adımının doğrulanabilmesini sağlıyor.\n\n- Karmaşık bilimsel grafik ve tablo okuma testlerinde yüksek doğruluk artışı sağlandı.\n- Halüsinasyon oranlarında standart kıyaslama veri setlerinde belirgin düşüş gözlemlendi.\n- Açık kaynak model ağırlıkları ve değerlendirme kodu araştırma topluluğuyla paylaşıldı.',
+          fullContentEn: 'Developed at the Koç University İş Bank Artificial Intelligence Research Center (KUIS AI), this study introduces a multimodal reasoning architecture enabling large language models to jointly reason over visual and textual contexts.\n\n## Transparent and Verifiable Inference Steps\n\nWhile existing multimodal models typically generate final answers in an opaque pass, the proposed method aligns visual evidence regions with structured reasoning chains so each decision step can be audited.\n\n- Achieved significant accuracy gains on scientific chart and document reasoning benchmarks.\n- Substantially reduced hallucination rates across standard evaluation suites.\n- Released open-source model weights and evaluation scripts for the research community.',
+          buttonUrl: 'https://ai.ku.edu.tr/research/',
+          externalBtnTr: 'Araştırma Sayfasını İncele →',
+          externalBtnEn: 'Visit Research Page →'
+        },
+        {
+          id: 'c2',
+          anchorId: 'konferans',
+          layout: 'side-right',
+          tagTr: 'Konferans',
+          tagEn: 'Conference',
+          tagColor: 'red',
+          image: A.sampleNews2 || '',
+          detailImage: '',
+          altTr: 'Örnek görsel: konferans sunumu',
+          credit: '',
+          titleTr: 'Uluslararası Yapay Zekâ Konferansı’nda Poster ve Bildiri Sunumu',
+          titleEn: 'Poster and Paper Presentation at International AI Conference',
+          summaryTr: 'Araştırma grubumuz, otonom algılama ve pekiştirmeli öğrenme alanındaki en son bulgularını Avrupa’da düzenlenen uluslararası yapay zekâ konferansında poster ve sözlü bildiri olarak sundu. Sunumlarda, gerçek zamanlı karar alma süreçlerinde model belirsizliğini azaltan yeni yöntemler ve açık kaynak kıyaslama sonuçları uluslararası araştırmacılarla paylaşıldı.',
+          summaryEn: 'Our research group presented its latest findings on autonomous perception and reinforcement learning as poster and oral presentations at an international AI conference in Europe. The sessions shared new methods reducing model uncertainty in real-time decision making along with open-source benchmark results.',
+          quoteTr: '',
+          quoteEn: '',
+          quoteAuthorTr: '',
+          quoteAuthorEn: '',
+          citationTr: '',
+          citationEn: '',
+          citationVenueTr: '',
+          citationVenueEn: '',
+          citationYear: '',
+          authorMetaTr: '',
+          authorMetaEn: '',
+          buttonTr: 'Devamı →',
+          buttonEn: 'Read more →',
+          actionMode: 'detail',
+          fullContentTr: 'Merkezimiz araştırmacıları ve lisansüstü öğrencileri, otonom sistemlerde algılama ve güvenli pekiştirmeli öğrenme üzerine yürüttükleri çalışmaları uluslararası yapay zekâ konferansında hem sözlü bildiri hem de poster oturumlarında sundu.\n\n## Öne Çıkan Bulgular\n\nGerçek dünya ortamlarında sensör gürültüsü ve dağılım kayması altında güvenli karar alma problemini ele alan ekip, belirsizlik tahminini doğrudan politika öğrenme döngüsüne entegre eden yeni bir algoritma tanıttı.\n\nOturum sonrasında uluslararası araştırma gruplarıyla ortak veri seti ve açık kaynak kıyaslama protokolleri üzerine yeni iş birliği görüşmeleri gerçekleştirildi.',
+          fullContentEn: 'Researchers and graduate students from our center presented their latest work on autonomous perception and safe reinforcement learning in both oral and poster sessions at the international AI conference.\n\n## Key Highlights\n\nAddressing reliable decision-making under sensor noise and distribution shift, the team introduced a novel algorithm integrating uncertainty estimation directly into the policy learning loop.\n\nFollowing the sessions, new collaboration discussions were initiated with international labs around shared datasets and open-source benchmark protocols.',
+          buttonUrl: 'https://ai.ku.edu.tr/',
+          externalBtnTr: 'Bildiri Detayları →',
+          externalBtnEn: 'Presentation Details →'
+        },
+        {
+          id: 'c3',
+          anchorId: 'yayin',
+          layout: 'pair',
+          tagTr: 'Yayın',
+          tagEn: 'Publication',
+          tagColor: 'blue',
+          image: A.sampleNews3 || '',
+          detailImage: '',
+          altTr: 'Örnek görsel: yayın haberi',
+          credit: '',
+          titleTr: 'Örnek Makale: Veri Toplama Yöntemleri Üzerine Bir İnceleme',
+          titleEn: 'Sample Paper: A Review of Data Collection Methods',
+          summaryTr: 'Makale, yapay zekâ çalışmalarında kullanılan veri toplama yöntemlerini karşılaştırıyor ve yaygın yaklaşımların güçlü ve zayıf yönlerini ortaya koyuyor.',
+          summaryEn: 'The paper compares the data collection methods used in AI research and sets out the strengths and weaknesses of common approaches.',
+          quoteTr: '',
+          quoteEn: '',
+          quoteAuthorTr: '',
+          quoteAuthorEn: '',
+          citationTr: 'Ad Soyad, Ad Soyad, Ad Soyad',
+          citationEn: 'Name Surname, Name Surname, Name Surname',
+          citationVenueTr: 'Dergi Adı',
+          citationVenueEn: 'Journal Name',
+          citationYear: '2026',
+          authorMetaTr: '',
+          authorMetaEn: '',
+          buttonTr: 'Makale →',
+          buttonEn: 'Paper →',
+          actionMode: 'detail',
+          fullContentTr: 'Yeni yayımlanan kapsamlı inceleme makalemiz, modern yapay zekâ ve makine öğrenmesi araştırmalarında kullanılan veri toplama, etiketleme ve kalite doğrulama süreçlerini sistematik biçimde karşılaştırıyor.\n\nÇalışmada sentetik veri üretimi, insan-döngüde (human-in-the-loop) etiketleme ve zayıf denetimli öğrenme yaklaşımlarının ölçeklenebilirlik, yanlılık ve maliyet açısından güçlü ve zayıf yönleri analiz ediliyor.',
+          fullContentEn: 'Our newly published survey systematically compares data collection, annotation, and quality verification pipelines used in modern artificial intelligence and machine learning research.\n\nThe paper analyzes the strengths and limitations of synthetic data generation, human-in-the-loop curation, and weakly supervised approaches across scalability, bias, and cost dimensions.',
+          buttonUrl: 'https://ai.ku.edu.tr/publications/',
+          externalBtnTr: 'Makaleyi Oku (PDF / DOI) →',
+          externalBtnEn: 'Read Full Paper (PDF / DOI) →'
+        },
+        {
+          id: 'c4',
+          anchorId: 'etkinlik',
+          layout: 'pair',
+          tagTr: 'Etkinlik',
+          tagEn: 'Event',
+          tagColor: 'teal',
+          image: A.sampleNews4 || '',
+          detailImage: '',
+          altTr: 'Örnek görsel: etkinlik haberi',
+          credit: '',
+          titleTr: 'Herkes için Bilim: Yapay Zekâ Söyleşileri',
+          titleEn: 'Science for All: AI Talks',
+          summaryTr: 'Yapay zekâ araştırmalarını geniş kitlelere anlatan söyleşi serisi üçüncü oturumuyla devam etti. Akademi ve sektörden katılımcıları buluşturan bir sonraki oturumun tarihi yakında duyurulacak.',
+          summaryEn: 'The talk series bringing AI research to a wider audience continued with its third session. The date of the next session, bringing together participants from academia and industry, will be announced soon.',
+          quoteTr: '',
+          quoteEn: '',
+          quoteAuthorTr: '',
+          quoteAuthorEn: '',
+          citationTr: '',
+          citationEn: '',
+          citationVenueTr: '',
+          citationVenueEn: '',
+          citationYear: '',
+          authorMetaTr: '',
+          authorMetaEn: '',
+          buttonTr: 'Kayıt →',
+          buttonEn: 'Register →',
+          actionMode: 'detail',
+          fullContentTr: 'KUIS AI tarafından düzenlenen "Herkes için Bilim: Yapay Zekâ Söyleşileri" serisi, güncel yapay zekâ araştırmalarını herkes için anlaşılır bir dille toplumla buluşturmaya devam ediyor.\n\nÜçüncü oturumda üretken yapay zekâ modellerinin sağlık, eğitim ve günlük yaşam üzerindeki etkileri ele alındı. Akademi, endüstri ve öğrencilerden yoğun ilgi gören serinin dördüncü oturum takvimi ve kayıt bağlantısı yakında paylaşılacak.',
+          fullContentEn: 'Organized by KUIS AI, the "Science for All: AI Talks" series continues to bring cutting-edge AI research to a broad public audience in an accessible format.\n\nThe third session explored the impact of generative AI across healthcare, education, and everyday life. Registration details for the upcoming fourth session will be announced soon.',
+          buttonUrl: 'https://ai.ku.edu.tr/events/',
+          externalBtnTr: 'Etkinlik & Kayıt Sayfası →',
+          externalBtnEn: 'Event & Registration Page →'
+        }
+      ],
+
+      showEvents: true,
+      eventsHeadingTr: 'Yaklaşan etkinlikler',
+      eventsHeadingEn: 'Upcoming events',
+      allEventsBtnTr: 'Tüm etkinlikler',
+      allEventsBtnEn: 'All events',
+      allEventsUrl: 'https://ai.ku.edu.tr/events/',
+      allEventsUrlEn: 'https://ai.ku.edu.tr/en/events/',
+      events: [
+        {
+          id: 'e1',
+          dateMode: 'dated',
+          day: '05',
+          monthId: '12',
+          tbaLabelTr: 'YAKINDA',
+          tbaLabelEn: 'SOON',
+          kindTr: 'KUIS AI Talks',
+          kindEn: 'KUIS AI Talks',
+          titleTr: 'Sample Talk: Evaluating Multilingual Models',
+          titleEn: 'Sample Talk: Evaluating Multilingual Models',
+          subtitleTr: 'Speaker Name · University Name',
+          subtitleEn: 'Speaker Name · University Name',
+          buttonTr: 'Detay →',
+          buttonEn: 'Details →',
+          url: 'https://ai.ku.edu.tr/events/'
+        },
+        {
+          id: 'e2',
+          dateMode: 'dated',
+          day: '13',
+          monthId: '12',
+          tbaLabelTr: 'YAKINDA',
+          tbaLabelEn: 'SOON',
+          kindTr: 'KUIS AI Talks',
+          kindEn: 'KUIS AI Talks',
+          titleTr: 'Sample Talk: From AI Research to Products',
+          titleEn: 'Sample Talk: From AI Research to Products',
+          subtitleTr: 'Speaker Name · University Name',
+          subtitleEn: 'Speaker Name · University Name',
+          buttonTr: 'Detay →',
+          buttonEn: 'Details →',
+          url: 'https://ai.ku.edu.tr/events/'
+        },
+        {
+          id: 'e3',
+          dateMode: 'tba',
+          day: '—',
+          dayText: '—',
+          monthId: '12',
+          tbaLabelTr: 'YAKINDA',
+          tbaLabelEn: 'SOON',
+          kindTr: 'Söyleşi',
+          kindEn: 'Talk series',
+          titleTr: 'Herkes için Bilim: Yapay Zekâ Söyleşileri · 4. oturum',
+          titleEn: 'Science for All: AI Talks · Session 4',
+          subtitleTr: 'Tarih yakında duyurulacak',
+          subtitleEn: 'Date to be announced',
+          buttonTr: 'Kayıt →',
+          buttonEn: 'Register →',
+          url: 'https://ai.ku.edu.tr/events/'
+        }
+      ],
+
+      footer: {
+        webUrl: 'https://ai.ku.edu.tr',
+        email: 'ai-info@ku.edu.tr',
+        linkedinUrl: 'https://tr.linkedin.com/school/kocuniversity/',
+        xUrl: 'https://twitter.com/kocuniversity',
+        instagramUrl: 'https://www.instagram.com/kocuniversity/',
+        unsubscribeUrl: 'mailto:ai-info@ku.edu.tr?subject=Abonelikten%20%C3%A7%C4%B1k'
+      }
+    };
+  }
+
+  let state = loadSavedState() || createDefaultState();
+  let lang = 'tr';             // single unified TR / EN toggle
+  let activeTab = 'issue';
+  let activeCardId = null;     // null = clean list view; string = focused single-card editor
+  let cardSubTab = 'card';     // 'card' (Bülten Kartı) | 'page' (Açılan Sayfa)
+  let activeEventId = null;    // null = clean list view; string = focused single-event editor
+  let openAddons = {};         // per-card toggled addon chips: { quote, cite, link, btn, meta, urlInput }
+  let showCoverUrlInput = false;
+  let previewTheme = state.defaultTheme === 'dark' ? 'dark' : 'light';
+  let previewDevice = 'desktop';
+  let previewDetailSlug = null;
+
+  const logoEl = document.getElementById('studio-logo');
+  if (logoEl && A.kuisLogoNeg) logoEl.src = A.kuisLogoNeg;
+
+  function loadSavedState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.cards)) return parsed;
+    } catch (e) {}
+    return null;
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }, 300);
+  }
+
+  let previewTimer = null;
+  function schedulePreview(immediate) {
+    clearTimeout(previewTimer);
+    if (immediate) updatePreview();
+    else previewTimer = setTimeout(updatePreview, 150);
+  }
+
+  function escAttr(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function compressImageFile(file, maxWidth, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Dosya okunamadı'));
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        if (file.type === 'image/svg+xml') { resolve(dataUrl); return; }
+        const img = new Image();
+        img.onerror = () => resolve(dataUrl);
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          if (file.type === 'image/png' && w * h < 450000) resolve(canvas.toDataURL('image/png'));
+          else resolve(canvas.toDataURL('image/jpeg', quality || 0.85));
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function computeCardSlugById(cardId) {
+    const used = new Set(['etkinlikler']);
+    for (let i = 0; i < state.cards.length; i++) {
+      const c = state.cards[i];
+      let base = slugify(c.anchorId || c.tagTr || c.titleTr, `haber-${i + 1}`);
+      let uid = base;
+      let n = 2;
+      while (used.has(uid)) uid = `${base}-${n++}`;
+      used.add(uid);
+      if (c.id === cardId) return uid;
+    }
+    return null;
+  }
+
+  // Proportional scaling of the true 9:19.5 phone chassis (414 × 888) so it ALWAYS keeps authentic phone proportions
+  function fitPhoneToStage() {
+    const stage = document.getElementById('preview-stage');
+    const phone = document.getElementById('phone-device');
+    if (!stage || !phone || previewDevice !== 'mobile') return;
+    const availW = Math.max(260, stage.clientWidth - 24);
+    const availH = Math.max(360, stage.clientHeight - 20);
+    const scale = Math.min(1, availW / 414, availH / 888);
+    phone.style.setProperty('--phone-scale', scale.toFixed(4));
+  }
+  window.addEventListener('resize', fitPhoneToStage);
+  if (window.ResizeObserver) {
+    const st = document.getElementById('preview-stage');
+    if (st) new ResizeObserver(fitPhoneToStage).observe(st);
+  }
+
+  let currentBlobUrl = null;
+  function updatePreview() {
+    const html = generateNewsletterHTML(state, A);
+    const qs = lang === 'en' ? '?lang=en' : '';
+    let hash = '';
+    if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
+    else if (previewTheme === 'dark') hash = '#dark';
+    else if (previewDetailSlug) hash = `#oku=${previewDetailSlug}`;
+    else if (activeTab === 'cards' && activeCardId) {
+      const slug = computeCardSlugById(activeCardId);
+      if (slug) hash = `#${slug}`;
+    }
+
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const targetUrl = currentBlobUrl + qs + hash;
+
+    const deskFrame = document.getElementById('preview-frame-desktop');
+    const mobFrame = document.getElementById('preview-frame-mobile');
+    if (previewDevice === 'mobile') {
+      if (mobFrame) mobFrame.src = targetUrl;
+    } else {
+      if (deskFrame) deskFrame.src = targetUrl;
+    }
+  }
+
+  function onDataChanged(reRender) {
+    scheduleSave();
+    if (reRender) renderAllPanels();
+    schedulePreview(Boolean(reRender));
+  }
+
+  // ---------------- TAB 1: KAPAK (SAYI & KAPAK) ----------------
+  function renderIssuePanel() {
+    const host = document.getElementById('panel-issue');
+    const isEn = lang === 'en';
+    const cov = state.cover;
+
+    const periodVal = state.monthMode === 'custom' ? 'custom' : state.monthId;
+    const renderOpts = grp => MONTHS.filter(m => m.group === grp).map(m =>
+      `<option value="${m.id}"${periodVal === m.id ? ' selected' : ''}>${isEn ? m.en : m.tr}</option>`
+    ).join('');
+    const monthOptions =
+      `<optgroup label="İki Aylık Dönem">${renderOpts('bimonthly')}</optgroup>` +
+      `<optgroup label="Diğer İki Aylık Dönemler">${renderOpts('bimonthly-alt')}</optgroup>` +
+      `<optgroup label="Tek Ay">${renderOpts('single')}</optgroup>` +
+      `<option value="custom"${periodVal === 'custom' ? ' selected' : ''}>Özel Dönem Yaz...</option>`;
+
+    const cardTargetOptions = state.cards.map((c, idx) =>
+      `<option value="${escAttr(c.id)}"${cov.targetCardId === c.id ? ' selected' : ''}>${idx + 1}. ${escAttr(c.titleTr || c.tagTr || 'İçerik')}</option>`
+    ).join('');
+
+    host.innerHTML = `
+      <div class="stack">
+        <div class="row cols-issue">
+          <div class="field">
+            <span class="lbl">Ay / Dönem</span>
+            <select id="f-periodSelect">${monthOptions}</select>
+          </div>
+          <div class="field">
+            <span class="lbl">Yıl</span>
+            <input type="number" id="f-year" value="${escAttr(state.year)}" min="2020" max="2040">
+          </div>
+          <div class="field">
+            <span class="lbl">Sayı</span>
+            <input type="text" id="f-issueNumber" value="${escAttr(state.issueNumber)}" placeholder="15">
+          </div>
+        </div>
+
+        ${state.monthMode === 'custom' ? `
+        <div class="field">
+          <span class="lbl">${isEn ? 'Özel Dönem Adı (EN)' : 'Özel Dönem Adı'}</span>
+          <input type="text" id="f-customPeriod" value="${escAttr(isEn ? state.customPeriodEn : state.customPeriodTr)}" placeholder="${isEn ? 'December 2026 Special' : 'Aralık 2026 Özel Sayı'}">
+        </div>` : ''}
+
+        ${cov.show !== false ? `
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="lbl">Kapak Görseli</span>
+            <div style="display:flex;gap:10px">
+              <button type="button" class="link-btn" id="btn-toggle-cover-url">Link ile ekle</button>
+              <button type="button" class="link-btn danger" id="btn-hide-cover">Kapağı gizle</button>
+            </div>
+          </div>
+          <input type="file" id="f-coverFile" accept="image/*" hidden>
+          <div class="cover-card" id="cover-dropzone" title="Görseli değiştirmek için tıklayın">
+            ${cov.image ? `<img src="${escAttr(cov.image)}" alt="">` : ''}
+            <div class="overlay-bar">
+              <button type="button" class="pill-btn" id="btn-coverUpload">Görsel Değiştir</button>
+            </div>
+          </div>
+          ${showCoverUrlInput ? `<input type="url" id="f-coverUrl" value="${cov.image && !cov.image.startsWith('data:') ? escAttr(cov.image) : ''}" placeholder="https://... görsel adresi yapıştırın">` : ''}
+        </div>
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Kapak Başlığı (EN)' : 'Kapak Başlığı'}</span>
+          <input type="text" class="title-inp" id="f-coverTitle" value="${escAttr(isEn ? cov.titleEn : cov.titleTr)}" placeholder="Ana manşet başlığı...">
+        </div>
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Alt Konular (EN)' : 'Alt Konular'}</span>
+          <input type="text" id="f-coverTopics" value="${escAttr(isEn ? cov.topicsEn : cov.topicsTr)}" placeholder="Konu 1 · Konu 2 · Konu 3">
+        </div>
+        ` : `
+        <button type="button" class="btn-add-block" id="btn-show-cover">+ Kapak Alanını Göster</button>
+        `}
+
+        <details class="quiet">
+          <summary>Sayı & kapak bağlantı ayarları</summary>
+          <div class="quiet-body">
+            ${cov.show !== false ? `
+            <div class="row cols-2">
+              <div class="field">
+                <span class="lbl">Kapak Tıklanınca</span>
+                <select id="f-coverLinkMode">
+                  <option value="detail"${cov.linkMode === 'detail' ? ' selected' : ''}>Haberin Sayfasını Aç</option>
+                  <option value="anchor"${cov.linkMode === 'anchor' ? ' selected' : ''}>Habere Kaydır</option>
+                  <option value="url"${cov.linkMode === 'url' ? ' selected' : ''}>Özel Linke Git</option>
+                </select>
+              </div>
+              ${cov.linkMode === 'url' ? `
+              <div class="field">
+                <span class="lbl">Kapak URL</span>
+                <input type="url" id="f-coverCustomUrl" value="${escAttr(cov.customUrl)}" placeholder="https://...">
+              </div>` : `
+              <div class="field">
+                <span class="lbl">Hedef İçerik</span>
+                <select id="f-coverTargetCard">${cardTargetOptions}</select>
+              </div>`}
+            </div>
+            <div class="field">
+              <span class="lbl">Kapak Fotoğraf Kredisi</span>
+              <input type="text" id="f-coverCredit" value="${escAttr(cov.credit || '')}" placeholder="Fotoğraf: ...">
+            </div>` : ''}
+
+            <div class="row cols-2">
+              <div class="field">
+                <span class="lbl">Önceki Sayı Linki</span>
+                <input type="url" id="f-prevIssueUrl" value="${escAttr(state.prevIssueUrl)}" placeholder="https://...">
+              </div>
+              <div class="field">
+                <span class="lbl">Sonraki Sayı Linki</span>
+                <input type="url" id="f-nextIssueUrl" value="${escAttr(state.nextIssueUrl)}" placeholder="Boşsa ok pasif olur">
+              </div>
+            </div>
+            <div class="field">
+              <span class="lbl">Arşiv Sayfası Linki</span>
+              <input type="url" id="f-archiveUrl" value="${escAttr(state.archiveUrl)}" placeholder="https://ai.ku.edu.tr/media/newsletter/">
+            </div>
+          </div>
+        </details>
+      </div>
+    `;
+
+    const bind = (id, fn, rerender) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => {
+        fn(e.target);
+        onDataChanged(Boolean(rerender));
+      });
+    };
+
+    bind('f-periodSelect', el => {
+      if (el.value === 'custom') {
+        state.monthMode = 'custom';
+      } else {
+        state.monthMode = 'preset';
+        state.monthId = el.value;
+      }
+    }, true);
+
+    bind('f-year', el => { state.year = el.value; });
+    bind('f-issueNumber', el => { state.issueNumber = el.value; });
+    bind('f-customPeriod', el => {
+      if (isEn) state.customPeriodEn = el.value; else state.customPeriodTr = el.value;
+    });
+    bind('f-coverTitle', el => { if (isEn) cov.titleEn = el.value; else cov.titleTr = el.value; });
+    bind('f-coverTopics', el => { if (isEn) cov.topicsEn = el.value; else cov.topicsTr = el.value; });
+    bind('f-coverLinkMode', el => { cov.linkMode = el.value; }, true);
+    bind('f-coverTargetCard', el => { cov.targetCardId = el.value; });
+    bind('f-coverCustomUrl', el => { cov.customUrl = el.value; });
+    bind('f-coverCredit', el => { cov.credit = el.value; });
+    bind('f-prevIssueUrl', el => { state.prevIssueUrl = el.value; });
+    bind('f-nextIssueUrl', el => { state.nextIssueUrl = el.value; });
+    bind('f-archiveUrl', el => { state.archiveUrl = el.value; });
+
+    document.getElementById('btn-hide-cover')?.addEventListener('click', () => { cov.show = false; onDataChanged(true); });
+    document.getElementById('btn-show-cover')?.addEventListener('click', () => { cov.show = true; onDataChanged(true); });
+    document.getElementById('btn-toggle-cover-url')?.addEventListener('click', () => {
+      showCoverUrlInput = !showCoverUrlInput;
+      renderIssuePanel();
+    });
+    document.getElementById('f-coverUrl')?.addEventListener('change', e => {
+      if (e.target.value.trim()) { cov.image = e.target.value.trim(); onDataChanged(true); }
+    });
+
+    const fileInput = document.getElementById('f-coverFile');
+    document.getElementById('cover-dropzone')?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      cov.image = await compressImageFile(file, 1500, 0.86);
+      previewDetailSlug = null;
+      onDataChanged(true);
+    });
+  }
+
+  // ---------------- TAB 2: İÇERİKLER (CLEAN LIST <-> FOCUSED SINGLE EDITOR) ----------------
+  function renderCardsPanel() {
+    const host = document.getElementById('panel-cards');
+    const isEn = lang === 'en';
+    const editingCardIdx = state.cards.findIndex(c => c.id === activeCardId);
+
+    // VIEW A: Calm Master List
+    if (editingCardIdx === -1) {
+      activeCardId = null;
+      const layoutLabel = l => l === 'side-right' ? 'Sağ görsel' : l === 'pair' ? 'İkili kart' : 'Sol görsel';
+      const rowsHtml = state.cards.map((c, idx) => {
+        const dotCls = c.tagColor === 'blue' ? ' blue' : c.tagColor === 'teal' ? ' teal' : c.tagColor === 'navy' ? ' navy' : '';
+        const tag = (isEn ? (c.tagEn || c.tagTr) : c.tagTr) || 'İçerik';
+        const title = (isEn ? (c.titleEn || c.titleTr) : c.titleTr) || 'Başlıksız içerik';
+        return `
+        <div class="list-card" data-edit-card="${escAttr(c.id)}">
+          <div class="list-thumb">${c.image ? `<img src="${escAttr(c.image)}" alt="">` : 'Metin'}</div>
+          <div class="list-info">
+            <div class="list-meta"><span class="dot${dotCls}"></span><span>${escAttr(tag)}</span><span>· ${layoutLabel(c.layout)}</span></div>
+            <div class="list-title">${escAttr(title)}</div>
+          </div>
+          <div class="list-actions">
+            <button type="button" class="mini-btn" data-move-card="${idx}:-1" title="Yukarı"${idx === 0 ? ' disabled' : ''}>${ICO.arrowUp}</button>
+            <button type="button" class="mini-btn" data-move-card="${idx}:1" title="Aşağı"${idx === state.cards.length - 1 ? ' disabled' : ''}>${ICO.arrowDown}</button>
+            <button type="button" class="mini-btn del" data-del-card="${idx}" title="Sil">${ICO.x}</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      host.innerHTML = `
+        <div class="stack">
+          ${rowsHtml}
+          <button type="button" class="btn-add-block" id="btn-add-card">+ Yeni İçerik Ekle</button>
+        </div>
+      `;
+
+      host.querySelectorAll('[data-edit-card]').forEach(el => {
+        el.addEventListener('click', e => {
+          if (e.target.closest('button')) return;
+          activeCardId = el.getAttribute('data-edit-card');
+          cardSubTab = 'card';
+          previewDetailSlug = null;
+          renderCardsPanel();
+          document.getElementById('editor-scroll')?.scrollTo(0, 0);
+          schedulePreview(true);
+        });
+      });
+
+      host.querySelectorAll('[data-move-card]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const [iStr, dStr] = btn.getAttribute('data-move-card').split(':');
+          const i = +iStr, j = i + (+dStr);
+          if (j < 0 || j >= state.cards.length) return;
+          [state.cards[i], state.cards[j]] = [state.cards[j], state.cards[i]];
+          onDataChanged(true);
+        });
+      });
+
+      host.querySelectorAll('[data-del-card]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const i = +btn.getAttribute('data-del-card');
+          if (state.cards.length <= 1 && !confirm('Son içeriği silmek istiyor musunuz?')) return;
+          state.cards.splice(i, 1);
+          onDataChanged(true);
+        });
+      });
+
+      document.getElementById('btn-add-card')?.addEventListener('click', () => {
+        const id = 'c' + Date.now();
+        state.cards.push({
+          id,
+          anchorId: '',
+          layout: 'side-left',
+          tagTr: 'Haber',
+          tagEn: 'News',
+          tagColor: 'red',
+          image: A.sampleNews1 || '',
+          detailImage: '',
+          altTr: '',
+          credit: '',
+          titleTr: '',
+          titleEn: '',
+          summaryTr: '',
+          summaryEn: '',
+          quoteTr: '',
+          quoteEn: '',
+          quoteAuthorTr: '',
+          quoteAuthorEn: '',
+          citationTr: '',
+          citationEn: '',
+          citationVenueTr: '',
+          citationVenueEn: '',
+          citationYear: '',
+          authorMetaTr: '',
+          authorMetaEn: '',
+          buttonTr: 'Devamı →',
+          buttonEn: 'Read more →',
+          actionMode: 'detail',
+          fullContentTr: '',
+          fullContentEn: '',
+          buttonUrl: '',
+          externalBtnTr: 'İlgili Bağlantıya Git →',
+          externalBtnEn: 'Open External Link →'
+        });
+        activeCardId = id;
+        previewDetailSlug = null;
+        onDataChanged(true);
+      });
+      return;
+    }
+
+    // VIEW B: Focused Single-Card Editor (Split cleanly into "1. Bülten Kartı" vs "2. Açılan Sayfa")
+    const c = state.cards[editingCardIdx];
+    const addons = openAddons[c.id] || (openAddons[c.id] = {});
+    const isDetail = c.actionMode !== 'link';
+    const slug = computeCardSlugById(c.id);
+
+    const showQuote = Boolean(addons.quote || c.quoteTr || c.quoteEn);
+    const showCite = Boolean(addons.cite || c.citationTr || c.citationVenueTr);
+    const showExtLink = Boolean(addons.link || (isDetail && c.buttonUrl));
+    const showBtnText = Boolean(addons.btn || (c.buttonTr && c.buttonTr !== 'Devamı →'));
+    const showMeta = Boolean(addons.meta || c.authorMetaTr || c.credit);
+    const showDetailImg = Boolean(addons.detailImg || c.detailImage);
+
+    const colors = [
+      { id: 'red', hex: '#a6192e', title: 'Koç Kırmızısı' },
+      { id: 'blue', hex: '#2068b0', title: 'KUIS Mavisi' },
+      { id: 'teal', hex: '#0f7a6e', title: 'Petrol Yeşili' },
+      { id: 'navy', hex: '#102857', title: 'KUIS Lacivert' }
+    ];
+
+    const cardViewHtml = `
+        <div class="media-layout-box">
+          <div>
+            <input type="file" id="fc-file" accept="image/*" hidden>
+            <div class="thumb-uploader" id="fc-thumb-box">
+              ${c.image ? `<img src="${escAttr(c.image)}" alt="">` : '<span>+ Görsel</span>'}
+              <div class="hover-cap">Görsel Seç</div>
+            </div>
+            <div class="thumb-links">
+              <button type="button" class="link-btn" id="fc-toggle-url">URL</button>
+              ${c.image ? `<button type="button" class="link-btn danger" id="fc-clear-img">Kaldır</button>` : ''}
+            </div>
+          </div>
+
+          <div class="stack" style="gap:9px">
+            <div class="field">
+              <span class="lbl">Kart Düzeni</span>
+              <div class="layout-pills">
+                <button type="button" class="layout-pill${c.layout === 'side-left' ? ' active' : ''}" data-layout="side-left">◧ Sol</button>
+                <button type="button" class="layout-pill${c.layout === 'side-right' ? ' active' : ''}" data-layout="side-right">◨ Sağ</button>
+                <button type="button" class="layout-pill${c.layout === 'pair' ? ' active' : ''}" data-layout="pair">◫ İkili</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="lbl">${isEn ? 'Kategori (EN)' : 'Kategori'}</span>
+              <div class="tag-color-row">
+                <input type="text" data-cfield="${isEn ? 'tagEn' : 'tagTr'}" value="${escAttr(isEn ? c.tagEn : c.tagTr)}" placeholder="${isEn ? 'Research' : 'Araştırma'}">
+                <div class="color-dots">
+                  ${colors.map(col => `<button type="button" class="color-dot${c.tagColor === col.id ? ' active' : ''}" style="background:${col.hex}" data-color="${col.id}" title="${col.title}"></button>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${addons.urlInput ? `
+        <input type="url" id="fc-img-url" value="${c.image && !c.image.startsWith('data:') ? escAttr(c.image) : ''}" placeholder="https://... görsel adresi yapıştırın">
+        ` : ''}
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Başlık (EN)' : 'Başlık'}</span>
+          <input type="text" class="title-inp" data-cfield="${isEn ? 'titleEn' : 'titleTr'}" value="${escAttr(isEn ? c.titleEn : c.titleTr)}" placeholder="Haber veya makale başlığı...">
+        </div>
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Kart Özeti (EN)' : 'Kısa Özet'}</span>
+          <textarea data-cfield="${isEn ? 'summaryEn' : 'summaryTr'}" placeholder="Bülten ana sayfasında görünecek kısa özet...">${escAttr(isEn ? c.summaryEn : c.summaryTr)}</textarea>
+        </div>
+
+        <div class="field">
+          <span class="lbl">Butona Tıklanınca</span>
+          <div class="seg-full">
+            <button type="button" class="${isDetail ? 'active' : ''}" data-amode="detail">Açılan Sayfaya Git</button>
+            <button type="button" class="${!isDetail ? 'active' : ''}" data-amode="link">Direkt Linke Git</button>
+          </div>
+        </div>
+
+        ${isDetail ? `
+        <button type="button" class="btn-add-block" id="btn-go-page-tab" style="display:inline-flex;align-items:center;justify-content:center;gap:6px">
+          <span>Açılan Sayfanın İçeriğini Düzenle</span>${ICO.arrowRight}
+        </button>
+        ` : `
+        <div class="field">
+          <span class="lbl">Yönlendirme Linki</span>
+          <input type="url" data-cfield="buttonUrl" value="${escAttr(c.buttonUrl || '')}" placeholder="https://...">
+        </div>
+        `}
+
+        <div class="chips-row">
+          <button type="button" class="chip${showBtnText ? ' active' : ''}" data-chip="btn">${showBtnText ? '✓' : '+'} Buton Yazısı</button>
+          <button type="button" class="chip${showQuote ? ' active' : ''}" data-chip="quote">${showQuote ? '✓' : '+'} Alıntı Söz</button>
+          <button type="button" class="chip${showCite ? ' active' : ''}" data-chip="cite">${showCite ? '✓' : '+'} Makale Künyesi</button>
+        </div>
+
+        ${showBtnText ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Karttaki Buton Yazısı</span><button type="button" class="link-btn" data-close-addon="btn">Gizle</button></div>
+          <input type="text" data-cfield="${isEn ? 'buttonEn' : 'buttonTr'}" value="${escAttr(isEn ? c.buttonEn : c.buttonTr)}" placeholder="Devamı → / Makale → / Kayıt →">
+        </div>` : ''}
+
+        ${showQuote ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Alıntı Söz</span><button type="button" class="link-btn danger" data-clear-addon="quote">Kaldır</button></div>
+          <input type="text" data-cfield="${isEn ? 'quoteEn' : 'quoteTr'}" value="${escAttr(isEn ? c.quoteEn : c.quoteTr)}" placeholder="“Alıntı cümlesi...”">
+          <input type="text" data-cfield="${isEn ? 'quoteAuthorEn' : 'quoteAuthorTr'}" value="${escAttr(isEn ? c.quoteAuthorEn : c.quoteAuthorTr)}" placeholder="Kişi ve unvanı">
+        </div>` : ''}
+
+        ${showCite ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Makale / Yayın Künyesi</span><button type="button" class="link-btn danger" data-clear-addon="cite">Kaldır</button></div>
+          <input type="text" data-cfield="${isEn ? 'citationEn' : 'citationTr'}" value="${escAttr(isEn ? c.citationEn : c.citationTr)}" placeholder="Yazarlar (Ad Soyad, Ad Soyad)">
+          <div class="row cols-2">
+            <input type="text" data-cfield="${isEn ? 'citationVenueEn' : 'citationVenueTr'}" value="${escAttr(isEn ? c.citationVenueEn : c.citationVenueTr)}" placeholder="Dergi / Konferans">
+            <input type="text" data-cfield="citationYear" value="${escAttr(c.citationYear || '')}" placeholder="Yıl (2026)">
+          </div>
+        </div>` : ''}
+    `;
+
+    const pageViewHtml = !isDetail ? `
+      <div class="addon-card" style="padding:14px;gap:10px">
+        <div style="font-size:12.5px;color:var(--ink)">Bu kart şu an <b>Direkt Linke Git</b> modunda.</div>
+        <button type="button" class="btn-add-block" id="btn-enable-detail">Açılan Sayfa Moduna Geç</button>
+      </div>
+    ` : `
+        <div class="field">
+          <div class="prose-bar">
+            <span class="lbl">${isEn ? 'Sayfa Metni (EN)' : 'Sayfa Metni'}</span>
+            <div class="mini-tools">
+              <button type="button" class="mini-tool" id="btn-ins-h">+ Alt Başlık</button>
+              <button type="button" class="mini-tool" id="btn-ins-ul">+ Liste</button>
+              <button type="button" class="mini-tool" id="btn-ins-link">+ Link</button>
+            </div>
+          </div>
+          <textarea class="tall" style="min-height:230px" id="fc-prose" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" placeholder="Okuyucu '${escAttr((c.buttonTr || 'Devamı').replace(/\s*→\s*$/, ''))}' butonuna tıkladığında açılacak sayfanın tam metnini yazın...">${escAttr(isEn ? c.fullContentEn : c.fullContentTr)}</textarea>
+        </div>
+
+        <div class="chips-row">
+          <button type="button" class="chip${showExtLink ? ' active' : ''}" data-chip="link">${showExtLink ? '✓' : '+'} Sayfa Altı Link Butonu</button>
+          <button type="button" class="chip${showDetailImg ? ' active' : ''}" data-chip="detailImg">${showDetailImg ? '✓' : '+'} Farklı Kapak Görseli</button>
+          <button type="button" class="chip${showMeta ? ' active' : ''}" data-chip="meta">${showMeta ? '✓' : '+'} Yazar / Foto Kredisi</button>
+        </div>
+
+        ${showExtLink ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Sayfa Altı Yönlendirme Butonu</span><button type="button" class="link-btn danger" data-clear-addon="link">Kaldır</button></div>
+          <input type="url" data-cfield="buttonUrl" value="${escAttr(c.buttonUrl || '')}" placeholder="https://... (makale, kayıt vb.)">
+          <input type="text" data-cfield="${isEn ? 'externalBtnEn' : 'externalBtnTr'}" value="${escAttr(isEn ? c.externalBtnEn : c.externalBtnTr)}" placeholder="Buton adı (Örn: Makaleyi İncele →)">
+        </div>` : ''}
+
+        ${showDetailImg ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Açılan Sayfaya Özel Görsel</span><button type="button" class="link-btn danger" data-clear-addon="detailImg">Kart Görselini Kullan</button></div>
+          <input type="file" id="fc-detail-file" accept="image/*" hidden>
+          <div class="cover-card" id="fc-detail-drop" style="aspect-ratio:16/7">
+            ${(c.detailImage || c.image) ? `<img src="${escAttr(c.detailImage || c.image)}" alt="">` : ''}
+            <div class="overlay-bar"><button type="button" class="pill-btn">Görsel Seç</button></div>
+          </div>
+        </div>` : ''}
+
+        ${showMeta ? `
+        <div class="addon-card">
+          <div class="addon-head"><span>Yazar & Fotoğraf Kredisi</span><button type="button" class="link-btn danger" data-clear-addon="meta">Kaldır</button></div>
+          <input type="text" data-cfield="${isEn ? 'authorMetaEn' : 'authorMetaTr'}" value="${escAttr(isEn ? c.authorMetaEn : c.authorMetaTr)}" placeholder="Yazar veya ekip adı">
+          <input type="text" data-cfield="credit" value="${escAttr(c.credit || '')}" placeholder="Fotoğraf kredisi">
+        </div>` : ''}
+    `;
+
+    host.innerHTML = `
+      <div class="focus-topbar">
+        <button type="button" class="btn-back-list" id="btn-back-cards">${ICO.arrowLeft}<span>İçerikler (${editingCardIdx + 1}/${state.cards.length})</span></button>
+        <div class="step-nav">
+          <button type="button" id="btn-prev-card"${editingCardIdx === 0 ? ' disabled' : ''}>${ICO.chevronLeft}<span>Önceki</span></button>
+          <button type="button" id="btn-next-card"${editingCardIdx === state.cards.length - 1 ? ' disabled' : ''}><span>Sonraki</span>${ICO.chevronRight}</button>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="seg-full">
+          <button type="button" class="${cardSubTab === 'card' ? 'active' : ''}" data-subtab="card">1. Bülten Kartı</button>
+          <button type="button" class="${cardSubTab === 'page' ? 'active' : ''}" data-subtab="page">2. Açılan Sayfa</button>
+        </div>
+
+        ${cardSubTab === 'page' ? pageViewHtml : cardViewHtml}
+      </div>
+    `;
+
+    document.getElementById('btn-back-cards')?.addEventListener('click', () => {
+      activeCardId = null;
+      cardSubTab = 'card';
+      previewDetailSlug = null;
+      renderCardsPanel();
+      schedulePreview(true);
+    });
+    document.getElementById('btn-prev-card')?.addEventListener('click', () => {
+      if (editingCardIdx > 0) {
+        activeCardId = state.cards[editingCardIdx - 1].id;
+        previewDetailSlug = (cardSubTab === 'page' && state.cards[editingCardIdx - 1].actionMode !== 'link') ? computeCardSlugById(activeCardId) : null;
+        renderCardsPanel();
+        schedulePreview(true);
+      }
+    });
+    document.getElementById('btn-next-card')?.addEventListener('click', () => {
+      if (editingCardIdx < state.cards.length - 1) {
+        activeCardId = state.cards[editingCardIdx + 1].id;
+        previewDetailSlug = (cardSubTab === 'page' && state.cards[editingCardIdx + 1].actionMode !== 'link') ? computeCardSlugById(activeCardId) : null;
+        renderCardsPanel();
+        schedulePreview(true);
+      }
+    });
+
+    const switchCardSubTab = nextTab => {
+      cardSubTab = nextTab;
+      previewDetailSlug = (nextTab === 'page' && c.actionMode !== 'link') ? slug : null;
+      renderCardsPanel();
+      schedulePreview(true);
+    };
+    host.querySelectorAll('[data-subtab]').forEach(b => {
+      b.addEventListener('click', () => switchCardSubTab(b.getAttribute('data-subtab')));
+    });
+    document.getElementById('btn-go-page-tab')?.addEventListener('click', () => switchCardSubTab('page'));
+    document.getElementById('btn-enable-detail')?.addEventListener('click', () => {
+      c.actionMode = 'detail';
+      previewDetailSlug = slug;
+      onDataChanged(true);
+    });
+
+    // Image handlers
+    const fileInp = document.getElementById('fc-file');
+    document.getElementById('fc-thumb-box')?.addEventListener('click', () => fileInp?.click());
+    fileInp?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      c.image = await compressImageFile(file, 1200, 0.85);
+      onDataChanged(true);
+    });
+    document.getElementById('fc-clear-img')?.addEventListener('click', () => {
+      c.image = '';
+      onDataChanged(true);
+    });
+    document.getElementById('fc-toggle-url')?.addEventListener('click', () => {
+      addons.urlInput = !addons.urlInput;
+      renderCardsPanel();
+    });
+    document.getElementById('fc-img-url')?.addEventListener('change', e => {
+      if (e.target.value.trim()) { c.image = e.target.value.trim(); onDataChanged(true); }
+    });
+
+    const detailFileInp = document.getElementById('fc-detail-file');
+    document.getElementById('fc-detail-drop')?.addEventListener('click', () => detailFileInp?.click());
+    detailFileInp?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      c.detailImage = await compressImageFile(file, 1400, 0.86);
+      onDataChanged(true);
+    });
+
+    // Layout & Color dots & Action mode
+    host.querySelectorAll('[data-layout]').forEach(b => {
+      b.addEventListener('click', () => { c.layout = b.getAttribute('data-layout'); onDataChanged(true); });
+    });
+    host.querySelectorAll('[data-color]').forEach(b => {
+      b.addEventListener('click', () => { c.tagColor = b.getAttribute('data-color'); onDataChanged(true); });
+    });
+    host.querySelectorAll('[data-amode]').forEach(b => {
+      b.addEventListener('click', () => {
+        c.actionMode = b.getAttribute('data-amode');
+        if (c.actionMode === 'link') previewDetailSlug = null;
+        onDataChanged(true);
+      });
+    });
+
+    // Text fields
+    host.querySelectorAll('[data-cfield]').forEach(inp => {
+      const key = inp.getAttribute('data-cfield');
+      inp.addEventListener('input', () => {
+        c[key] = inp.value;
+        onDataChanged(false);
+      });
+    });
+
+    // Quick prose helpers (+ Alt Başlık, + Liste, + Link)
+    const insertAtProse = snippet => {
+      const ta = document.getElementById('fc-prose');
+      if (!ta) return;
+      const start = ta.selectionStart ?? ta.value.length;
+      const prefix = start > 0 && !ta.value.slice(0, start).endsWith('\n\n') ? '\n\n' : '';
+      ta.setRangeText(prefix + snippet, start, ta.selectionEnd ?? start, 'end');
+      ta.focus();
+      c[ta.getAttribute('data-cfield')] = ta.value;
+      onDataChanged(false);
+    };
+    document.getElementById('btn-ins-h')?.addEventListener('click', () => insertAtProse('## Alt Başlık\n\n'));
+    document.getElementById('btn-ins-ul')?.addEventListener('click', () => insertAtProse('- Birinci madde\n- İkinci madde'));
+    document.getElementById('btn-ins-link')?.addEventListener('click', () => insertAtProse('[Bağlantı Metni](https://ai.ku.edu.tr)'));
+
+    // Addon chips
+    host.querySelectorAll('[data-chip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.getAttribute('data-chip');
+        addons[k] = !addons[k];
+        renderCardsPanel();
+      });
+    });
+    host.querySelectorAll('[data-close-addon]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addons[btn.getAttribute('data-close-addon')] = false;
+        renderCardsPanel();
+      });
+    });
+    host.querySelectorAll('[data-clear-addon]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.getAttribute('data-clear-addon');
+        addons[k] = false;
+        if (k === 'quote') { c.quoteTr = ''; c.quoteEn = ''; c.quoteAuthorTr = ''; c.quoteAuthorEn = ''; }
+        if (k === 'cite') { c.citationTr = ''; c.citationEn = ''; c.citationVenueTr = ''; c.citationVenueEn = ''; c.citationYear = ''; }
+        if (k === 'link') { c.buttonUrl = ''; }
+        if (k === 'detailImg') { c.detailImage = ''; }
+        if (k === 'meta') { c.authorMetaTr = ''; c.authorMetaEn = ''; c.credit = ''; }
+        onDataChanged(true);
+      });
+    });
+  }
+
+  // ---------------- TAB 3: ETKİNLİKLER (CLEAN LIST <-> FOCUSED EVENT) ----------------
+  function renderEventsPanel() {
+    const host = document.getElementById('panel-events');
+    const isEn = lang === 'en';
+    const singleMonths = MONTHS.slice(0, 12);
+    const editingEvIdx = state.events.findIndex(e => e.id === activeEventId);
+
+    if (editingEvIdx === -1) {
+      activeEventId = null;
+      const rows = state.events.map((ev, idx) => {
+        const isTba = ev.dateMode === 'tba';
+        const mObj = singleMonths.find(m => m.id === ev.monthId) || singleMonths[11];
+        const dateBadge = isTba ? 'YAKINDA' : `${ev.day || '01'} ${mObj.shortTr}`;
+        return `
+        <div class="list-card" data-edit-ev="${escAttr(ev.id)}">
+          <div class="list-thumb" style="font-size:10.5px;color:#cfe3f7">${escAttr(dateBadge)}</div>
+          <div class="list-info">
+            <div class="list-meta"><span class="dot navy"></span><span>${escAttr((isEn ? (ev.kindEn || ev.kindTr) : ev.kindTr) || 'Etkinlik')}</span></div>
+            <div class="list-title">${escAttr((isEn ? (ev.titleEn || ev.titleTr) : ev.titleTr) || 'Başlıksız etkinlik')}</div>
+          </div>
+          <div class="list-actions">
+            <button type="button" class="mini-btn" data-move-ev="${idx}:-1"${idx === 0 ? ' disabled' : ''}>${ICO.arrowUp}</button>
+            <button type="button" class="mini-btn" data-move-ev="${idx}:1"${idx === state.events.length - 1 ? ' disabled' : ''}>${ICO.arrowDown}</button>
+            <button type="button" class="mini-btn del" data-del-ev="${idx}">${ICO.x}</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      host.innerHTML = `
+        <div class="stack">
+          <label class="switch-line">
+            <span>Etkinlikler Bandını Göster</span>
+            <input type="checkbox" id="f-showEvents"${state.showEvents !== false ? ' checked' : ''}>
+          </label>
+
+          ${state.showEvents !== false ? `
+          ${rows}
+          <button type="button" class="btn-add-block" id="btn-add-event">+ Yeni Etkinlik Ekle</button>
+
+          <details class="quiet">
+            <summary>Bölüm başlığı & tüm etkinlikler linki</summary>
+            <div class="quiet-body">
+              <div class="field">
+                <span class="lbl">${isEn ? 'Bölüm Başlığı (EN)' : 'Bölüm Başlığı'}</span>
+                <input type="text" id="f-eventsHeading" value="${escAttr(isEn ? state.eventsHeadingEn : state.eventsHeadingTr)}">
+              </div>
+              <div class="field">
+                <span class="lbl">Tüm Etkinlikler Linki</span>
+                <input type="url" id="f-allEventsUrl" value="${escAttr(isEn ? state.allEventsUrlEn : state.allEventsUrl)}">
+              </div>
+            </div>
+          </details>` : ''}
+        </div>
+      `;
+
+      document.getElementById('f-showEvents')?.addEventListener('change', e => { state.showEvents = e.target.checked; onDataChanged(true); });
+      document.getElementById('f-eventsHeading')?.addEventListener('input', e => {
+        if (isEn) state.eventsHeadingEn = e.target.value; else state.eventsHeadingTr = e.target.value;
+        onDataChanged(false);
+      });
+      document.getElementById('f-allEventsUrl')?.addEventListener('input', e => {
+        if (isEn) state.allEventsUrlEn = e.target.value; else state.allEventsUrl = e.target.value;
+        onDataChanged(false);
+      });
+
+      host.querySelectorAll('[data-edit-ev]').forEach(el => {
+        el.addEventListener('click', e => {
+          if (e.target.closest('button')) return;
+          activeEventId = el.getAttribute('data-edit-ev');
+          renderEventsPanel();
+        });
+      });
+      host.querySelectorAll('[data-move-ev]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const [iStr, dStr] = btn.getAttribute('data-move-ev').split(':');
+          const i = +iStr, j = i + (+dStr);
+          if (j < 0 || j >= state.events.length) return;
+          [state.events[i], state.events[j]] = [state.events[j], state.events[i]];
+          onDataChanged(true);
+        });
+      });
+      host.querySelectorAll('[data-del-ev]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          state.events.splice(+btn.getAttribute('data-del-ev'), 1);
+          onDataChanged(true);
+        });
+      });
+
+      document.getElementById('btn-add-event')?.addEventListener('click', () => {
+        const id = 'e' + Date.now();
+        state.events.push({
+          id,
+          dateMode: 'dated',
+          day: '15',
+          monthId: state.monthId.slice(0, 2) || '12',
+          tbaLabelTr: 'YAKINDA',
+          tbaLabelEn: 'SOON',
+          kindTr: 'KUIS AI Talks',
+          kindEn: 'KUIS AI Talks',
+          titleTr: '',
+          titleEn: '',
+          subtitleTr: '',
+          subtitleEn: '',
+          buttonTr: 'Detay →',
+          buttonEn: 'Details →',
+          url: 'https://ai.ku.edu.tr/events/'
+        });
+        activeEventId = id;
+        onDataChanged(true);
+      });
+      return;
+    }
+
+    // Focused Single Event Editor
+    const ev = state.events[editingEvIdx];
+    const isTba = ev.dateMode === 'tba';
+
+    host.innerHTML = `
+      <div class="focus-topbar">
+        <button type="button" class="btn-back-list" id="btn-back-events">${ICO.arrowLeft}<span>Etkinlikler (${editingEvIdx + 1}/${state.events.length})</span></button>
+      </div>
+
+      <div class="stack">
+        <div class="row cols-date">
+          <div class="field">
+            <span class="lbl">Tarih</span>
+            <select data-efield="dateMode" data-rerender="1">
+              <option value="dated"${!isTba ? ' selected' : ''}>Tarihli</option>
+              <option value="tba"${isTba ? ' selected' : ''}>Yakında</option>
+            </select>
+          </div>
+          ${!isTba ? `
+          <div class="field">
+            <span class="lbl">Gün</span>
+            <input type="text" data-efield="day" value="${escAttr(ev.day || '05')}" maxlength="4">
+          </div>
+          <div class="field">
+            <span class="lbl">Ay</span>
+            <select data-efield="monthId">
+              ${singleMonths.map(m => `<option value="${m.id}"${ev.monthId === m.id ? ' selected' : ''}>${m.tr}</option>`).join('')}
+            </select>
+          </div>` : `
+          <div class="field">
+            <span class="lbl">Sembol</span>
+            <input type="text" data-efield="dayText" value="${escAttr(ev.dayText || '—')}" maxlength="4">
+          </div>
+          <div class="field">
+            <span class="lbl">Etiket</span>
+            <input type="text" data-efield="${isEn ? 'tbaLabelEn' : 'tbaLabelTr'}" value="${escAttr(isEn ? (ev.tbaLabelEn || 'SOON') : (ev.tbaLabelTr || 'YAKINDA'))}">
+          </div>`}
+        </div>
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Etkinlik Başlığı (EN)' : 'Etkinlik Başlığı'}</span>
+          <input type="text" class="title-inp" data-efield="${isEn ? 'titleEn' : 'titleTr'}" value="${escAttr(isEn ? ev.titleEn : ev.titleTr)}" placeholder="Konuşma veya etkinlik adı...">
+        </div>
+
+        <div class="row cols-2">
+          <div class="field">
+            <span class="lbl">${isEn ? 'Tür (EN)' : 'Tür'}</span>
+            <input type="text" data-efield="${isEn ? 'kindEn' : 'kindTr'}" value="${escAttr(isEn ? ev.kindEn : ev.kindTr)}" placeholder="KUIS AI Talks">
+          </div>
+          <div class="field">
+            <span class="lbl">${isEn ? 'Buton Yazısı (EN)' : 'Buton Yazısı'}</span>
+            <input type="text" data-efield="${isEn ? 'buttonEn' : 'buttonTr'}" value="${escAttr(isEn ? ev.buttonEn : ev.buttonTr)}" placeholder="Detay →">
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="lbl">${isEn ? 'Konuşmacı / Detay (EN)' : 'Konuşmacı · Kurum'}</span>
+          <input type="text" data-efield="${isEn ? 'subtitleEn' : 'subtitleTr'}" value="${escAttr(isEn ? ev.subtitleEn : ev.subtitleTr)}" placeholder="Prof. Dr. Ad Soyad · Üniversite">
+        </div>
+
+        <div class="field">
+          <span class="lbl">Yönlendirme Linki</span>
+          <input type="url" data-efield="url" value="${escAttr(ev.url || '')}" placeholder="https://ai.ku.edu.tr/events/...">
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-back-events')?.addEventListener('click', () => {
+      activeEventId = null;
+      renderEventsPanel();
+    });
+
+    host.querySelectorAll('[data-efield]').forEach(inp => {
+      const key = inp.getAttribute('data-efield');
+      const rerender = inp.getAttribute('data-rerender') === '1';
+      inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => {
+        ev[key] = inp.value;
+        onDataChanged(rerender);
+      });
+    });
+  }
+
+  // ---------------- TAB 4: AYARLAR ----------------
+  function renderFooterPanel() {
+    const host = document.getElementById('panel-footer');
+    const f = state.footer || (state.footer = {});
+
+    const toggles = [
+      ['showIssueBadge', 'Üstte "Sayı" rozeti'],
+      ['showLangSwitch', 'Üstte TR / EN dil geçişi'],
+      ['showMonthNav', 'Ay çubuğunda önceki / sonraki okları'],
+      ['showArchiveLink', 'Ay çubuğunda "Arşiv" linki'],
+      ['showToc', '"Bu sayıda:" hızlı gezinme şeridi'],
+      ['showSocial', 'Alt bilgide sosyal medya ikonları'],
+      ['showFooterArchive', 'Alt bilgide "Bülten arşivi" linki'],
+      ['showUnsubscribe', 'Alt bilgide "Abonelikten çık" linki'],
+      ['showRelatedInDetail', 'Açılan sayfa altında "Diğer başlıklar"']
+    ];
+
+    host.innerHTML = `
+      <div class="stack">
+        <div class="row cols-2">
+          <div class="field">
+            <span class="lbl">Varsayılan Tema</span>
+            <select id="f-defaultTheme">
+              <option value="light"${state.defaultTheme !== 'dark' ? ' selected' : ''}>Açık Tema</option>
+              <option value="dark"${state.defaultTheme === 'dark' ? ' selected' : ''}>Koyu Tema (#dark)</option>
+            </select>
+          </div>
+          <div class="field">
+            <span class="lbl">Bülten Başlığı Hizası</span>
+            <select id="f-titlePos">
+              <option value="left"${state.titlePosition !== 'right' ? ' selected' : ''}>Solda</option>
+              <option value="right"${state.titlePosition === 'right' ? ' selected' : ''}>Sağda</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="lbl">Göster / Gizle</span>
+          <div class="stack" style="gap:6px">
+            ${toggles.map(([key, label]) => `
+            <label class="switch-line">
+              <span>${label}</span>
+              <input type="checkbox" data-stoggle="${key}"${state[key] !== false ? ' checked' : ''}>
+            </label>`).join('')}
+          </div>
+        </div>
+
+        <details class="quiet">
+          <summary>Alt bilgi & sosyal medya linkleri</summary>
+          <div class="quiet-body">
+            <div class="field">
+              <span class="lbl">Web Sitesi</span>
+              <input type="url" id="f-webUrl" value="${escAttr(f.webUrl || '')}">
+            </div>
+            <div class="field">
+              <span class="lbl">İletişim E-postası</span>
+              <input type="text" id="f-email" value="${escAttr(f.email || '')}">
+            </div>
+            <div class="field">
+              <span class="lbl">LinkedIn</span>
+              <input type="url" id="f-linkedinUrl" value="${escAttr(f.linkedinUrl || '')}">
+            </div>
+            <div class="row cols-2">
+              <div class="field">
+                <span class="lbl">X (Twitter)</span>
+                <input type="url" id="f-xUrl" value="${escAttr(f.xUrl || '')}">
+              </div>
+              <div class="field">
+                <span class="lbl">Instagram</span>
+                <input type="url" id="f-instagramUrl" value="${escAttr(f.instagramUrl || '')}">
+              </div>
+            </div>
+            <div class="field">
+              <span class="lbl">Abonelikten Çık Linki</span>
+              <input type="text" id="f-unsubUrl" value="${escAttr(f.unsubscribeUrl || '')}">
+            </div>
+          </div>
+        </details>
+      </div>
+    `;
+
+    document.getElementById('f-defaultTheme')?.addEventListener('change', e => {
+      state.defaultTheme = e.target.value;
+      previewTheme = state.defaultTheme;
+      syncToolbarUI();
+      onDataChanged(false);
+    });
+    document.getElementById('f-titlePos')?.addEventListener('change', e => { state.titlePosition = e.target.value; onDataChanged(false); });
+
+    host.querySelectorAll('[data-stoggle]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        state[chk.getAttribute('data-stoggle')] = chk.checked;
+        onDataChanged(false);
+      });
+    });
+
+    [['f-webUrl', 'webUrl'], ['f-email', 'email'], ['f-linkedinUrl', 'linkedinUrl'], ['f-xUrl', 'xUrl'], ['f-instagramUrl', 'instagramUrl'], ['f-unsubUrl', 'unsubscribeUrl']]
+      .forEach(([id, key]) => {
+        document.getElementById(id)?.addEventListener('input', e => { f[key] = e.target.value; onDataChanged(false); });
+      });
+  }
+
+  function renderAllPanels() {
+    renderIssuePanel();
+    renderCardsPanel();
+    renderEventsPanel();
+    renderFooterPanel();
+  }
+
+  // ---------------- NAVIGATION, LANGUAGE, FILE MENU & PREVIEW ----------------
+  document.querySelectorAll('#editor-tabs .nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.getAttribute('data-tab');
+      document.querySelectorAll('#editor-tabs .nav-tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.getAttribute('data-panel') === activeTab));
+      if (activeTab !== 'cards' && previewDetailSlug) {
+        previewDetailSlug = null;
+        schedulePreview(true);
+      } else if (activeTab === 'cards' && activeCardId && cardSubTab === 'page') {
+        const card = state.cards.find(x => x.id === activeCardId);
+        if (card && card.actionMode !== 'link') {
+          previewDetailSlug = computeCardSlugById(activeCardId);
+          schedulePreview(true);
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll('#global-lang-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      lang = btn.getAttribute('data-glang');
+      syncToolbarUI();
+      renderAllPanels();
+      schedulePreview(true);
+    });
+  });
+
+  function syncToolbarUI() {
+    document.querySelectorAll('#global-lang-seg button').forEach(b =>
+      b.classList.toggle('active', b.getAttribute('data-glang') === lang));
+    document.querySelectorAll('#preview-device-seg button').forEach(b =>
+      b.classList.toggle('active', b.getAttribute('data-device') === previewDevice));
+    document.querySelectorAll('#preview-theme-seg button').forEach(b =>
+      b.classList.toggle('active', b.getAttribute('data-theme') === previewTheme));
+
+    const isMob = previewDevice === 'mobile';
+    const deskShell = document.getElementById('desktop-shell');
+    const phoneWrap = document.getElementById('phone-stage-wrap');
+    if (deskShell) deskShell.hidden = isMob;
+    if (phoneWrap) phoneWrap.hidden = !isMob;
+    if (isMob) requestAnimationFrame(fitPhoneToStage);
+  }
+
+  document.querySelectorAll('#preview-device-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      previewDevice = btn.getAttribute('data-device');
+      syncToolbarUI();
+      schedulePreview(true);
+    });
+  });
+
+  document.querySelectorAll('#preview-theme-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      previewTheme = btn.getAttribute('data-theme');
+      syncToolbarUI();
+      schedulePreview(true);
+    });
+  });
+
+  // File dropdown menu
+  const fileMenuBtn = document.getElementById('btn-file-menu');
+  const fileDropdown = document.getElementById('file-dropdown');
+  fileMenuBtn?.addEventListener('click', e => {
+    e.stopPropagation();
+    if (fileDropdown) fileDropdown.hidden = !fileDropdown.hidden;
+  });
+  document.addEventListener('click', () => { if (fileDropdown) fileDropdown.hidden = true; });
+
+  function buildExportFilename(ext) {
+    const meta = getMonthMeta(state);
+    return `kuis-ai-bulten-sayi-${slugify(state.issueNumber || '1', '1')}-${slugify(meta.trTitle, 'bulten')}.${ext}`;
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  document.getElementById('btn-export-html')?.addEventListener('click', () => {
+    const html = generateNewsletterHTML(state, A);
+    triggerDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), buildExportFilename('html'));
+  });
+
+  document.getElementById('btn-save-json')?.addEventListener('click', () => {
+    triggerDownload(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' }), buildExportFilename('json'));
+  });
+
+  document.getElementById('btn-open-tab')?.addEventListener('click', () => {
+    const html = generateNewsletterHTML(state, A);
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const qs = lang === 'en' ? '?lang=en' : '';
+    let hash = '';
+    if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
+    else if (previewTheme === 'dark') hash = '#dark';
+    else if (previewDetailSlug) hash = `#oku=${previewDetailSlug}`;
+    window.open(url + qs + hash, '_blank');
+  });
+
+  document.getElementById('btn-reset')?.addEventListener('click', () => {
+    if (!confirm('Örnek KUIS AI Bülten şablonuna sıfırlamak istiyor musunuz?')) return;
+    state = createDefaultState();
+    activeCardId = null;
+    activeEventId = null;
+    previewDetailSlug = null;
+    onDataChanged(true);
+  });
+
+  const importInput = document.getElementById('import-file-input');
+  document.getElementById('btn-import')?.addEventListener('click', () => importInput?.click());
+  importInput?.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      if (file.name.toLowerCase().endsWith('.json')) {
+        const parsed = JSON.parse(text);
+        if (!parsed || !Array.isArray(parsed.cards)) throw new Error('Geçersiz JSON taslağı');
+        state = parsed;
+      } else {
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const stateScript = doc.getElementById('kuis-bulten-state');
+        if (!stateScript) {
+          alert('Bu HTML dosyasında gömülü düzenleme verisi bulunamadı.');
+          importInput.value = '';
+          return;
+        }
+        const parsed = JSON.parse(stateScript.textContent);
+        const resolveAsset = val => {
+          if (typeof val === 'string' && val.startsWith('__DOM_ASSET__:')) {
+            const key = val.slice('__DOM_ASSET__:'.length);
+            const imgEl = doc.querySelector(`img[data-asset-key="${key}"]`);
+            return imgEl ? (imgEl.getAttribute('src') || '') : '';
+          }
+          return val;
+        };
+        if (parsed.cover) parsed.cover.image = resolveAsset(parsed.cover.image);
+        if (Array.isArray(parsed.cards)) {
+          parsed.cards.forEach(c => {
+            c.image = resolveAsset(c.image);
+            c.detailImage = resolveAsset(c.detailImage);
+          });
+        }
+        state = parsed;
+      }
+      activeCardId = null;
+      activeEventId = null;
+      previewDetailSlug = null;
+      onDataChanged(true);
+    } catch (err) {
+      alert('Dosya okunurken hata oluştu: ' + err.message);
+    }
+    importInput.value = '';
+  });
+
+  renderAllPanels();
+  syncToolbarUI();
+  updatePreview();
+})();
