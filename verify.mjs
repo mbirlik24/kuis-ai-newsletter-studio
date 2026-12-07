@@ -175,4 +175,12 @@ const enPreview = KUISGenerator.generateNewsletterHTML(testState, KUIS_ASSETS, {
 assert.ok(enPreview.includes("qs.get('lang') === 'en' || true"), 'EN preview must force English');
 assert.ok(html.includes("qs.get('lang') === 'en')") && !html.includes("|| true)"), 'Exported HTML must not force English');
 
+// "Bu sayıda": etkinlik bandı varsa yalnızca "Etkinlikler" (Etkinlik etiketli kart ayrıca listelenmez)
+const tocHtml = (html.match(/<nav class="toc"[\s\S]*?<\/nav>/) || [''])[0];
+assert.ok(tocHtml.includes('href="#etkinlikler"'), 'TOC must link to the events band');
+assert.ok(!tocHtml.includes('href="#etkinlik-kayit"'), 'Event-tagged card must not be listed separately in TOC');
+const noBand = KUISGenerator.generateNewsletterHTML({ ...testState, showEvents: false }, KUIS_ASSETS);
+const tocNoBand = (noBand.match(/<nav class="toc"[\s\S]*?<\/nav>/) || [''])[0];
+assert.ok(tocNoBand.includes('href="#etkinlik-kayit"'), 'Without the band, the event card should stay in TOC');
+
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');
