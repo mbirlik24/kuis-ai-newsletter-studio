@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; height: 100dvh; overflow: hidden; }
 body {
   font: 13px/1.45 'Poppins', system-ui, -apple-system, sans-serif;
   color: var(--ink);
@@ -778,8 +778,93 @@ details.quiet .quiet-body {
   background: rgba(255, 255, 255, .32);
 }
 
+/* Mobil Düzenle/Önizle Çubuğu (Masaüstünde gizli) */
+.mobile-view-bar { display: none; }
+
 @media (max-width: 1020px) {
   .workspace { grid-template-columns: 390px 1fr; }
+}
+
+/* ---------- Mobil & Tablet Uyumlu Stüdyo (<= 860px) ---------- */
+@media (max-width: 860px) {
+  .topbar { height: 48px; padding: 0 12px; gap: 8px; }
+  .brand img { height: 22px; }
+  .brand .divider, .brand-title { display: none; }
+  .top-actions { gap: 6px; }
+  .btn-ghost { padding: 0 9px; font-size: 11.5px; }
+  .btn-download { padding: 0 11px; font-size: 11.5px; }
+
+  .mobile-view-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 5px 12px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .mobile-view-bar button {
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--soft);
+    color: var(--mute);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobile-view-bar button.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .workspace { grid-template-columns: 1fr; }
+  .preview-pane { display: none; }
+  body.mobile-show-preview .editor-pane { display: none; }
+  body.mobile-show-preview .preview-pane { display: flex; }
+
+  .editor-pane { border-right: none; }
+  .nav-tabs { padding: 0 6px; }
+  .nav-tab { height: 42px; font-size: 12px; }
+  .editor-scroll {
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* iOS Safari odaklanınca otomatik zoom yapmasın (min 16px) */
+  input[type="text"],
+  input[type="url"],
+  input[type="number"],
+  select,
+  textarea { font-size: 16px; padding: 9px 11px; }
+  input.title-inp { font-size: 16px; }
+
+  .cols-issue { grid-template-columns: 1fr 90px 76px; gap: 8px; }
+  .cols-2, .cols-date { grid-template-columns: 1fr; }
+  .media-layout-box { grid-template-columns: 1fr; gap: 10px; }
+  .thumb-uploader { width: 100%; height: 140px; }
+  .list-actions { opacity: 1; }
+  .mini-btn { width: 32px; height: 32px; }
+  .btn-add-block { height: 42px; }
+  .chip { padding: 6px 11px; font-size: 12px; }
+  .switch-line { min-height: 44px; }
+
+  /* Mobilde Önizleme: gereksiz sahte telefon çerçevesi olmadan tam ekran önizleme */
+  .preview-bar { padding: 0 10px; height: 42px; }
+  #preview-device-seg { display: none; }
+  .preview-stage { padding: 0; background: #fff; }
+  .desktop-shell {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Dokunmatik ekranlarda sıralama/silme butonları her zaman erişilebilir olsun */
+@media (hover: none) {
+  .list-actions { opacity: 1; }
 }
 
 /* ---------- Sürükle-bırak ---------- */
