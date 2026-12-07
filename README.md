@@ -1,5 +1,7 @@
 # KUIS AI Bülten Stüdyosu
 
+**Canlı Web Uygulaması (Vercel):** https://kuis-ai-newsletter-studio.vercel.app
+
 Koç Üniversitesi İş Bankası Yapay Zekâ Araştırma Merkezi (**KUIS AI**) için **CDN'e yüklenmeye hazır tek dosya `.html` bülten** üreten, kurulumsuz web aracıdır.
 
 ---
