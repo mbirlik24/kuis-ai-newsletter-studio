@@ -7,12 +7,13 @@ Koç Üniversitesi İş Bankası Yapay Zekâ Araştırma Merkezi (**KUIS AI**) i
 ## 1. Hızlı Kullanım (Kurulum Gerekmez)
 
 1. **`index.html`** dosyasına çift tıklayıp tarayıcıda açın (sunucu veya `npm install` gerekmez).
-2. **Kapak:** İki aylık dönemi (`Kasım – Aralık` vb.), yılı, sayı numarasını ve kapak görselini/başlığını seçin.
+2. **Kapak:** İki aylık dönemi (`Kasım – Aralık` vb.), yılı, sayı numarasını ve kapak görselini/başlığını seçin. Görseli tıklayıp seçebilir ya da bilgisayarınızdan sürükleyip görsel alanına bırakabilirsiniz.
 3. **İçerikler:** Haber/araştırma/yayın kartlarını ekleyin veya düzenleyin. Her kartın içinde iki net sekme vardır:
    - **`1. Bülten Kartı`** → Ana bülten sayfasında görünen kart (görsel, düzen, kategori, başlık, özet).
    - **`2. Açılan Sayfa`** → Okuyucu `Devamı` düğmesine tıkladığında açılan Marka Kitine uygun tam içerik sayfası.
 4. **Etkinlikler & Ayarlar:** Yaklaşan `KUIS AI Talks` etkinliklerini düzenleyin; **Ayarlar → Göster / Gizle** bölümünden *Abonelikten çık, Arşiv, Sayı rozeti, TR/EN, Sosyal medya* gibi öğeleri tek tıkla açıp kapatın.
-5. Sağ üstten **`HTML İndir`** butonuna tıklayın. İndirilen tek `.html` dosyasını doğrudan IT ekibine CDN yayımı için gönderebilirsiniz.
+   - Listede kartları ve etkinlikleri sürükleyerek de sıralayabilirsiniz (oklar da çalışır).
+5. Sağ üstten **`HTML İndir`** butonuna tıklayın. İngilizcesi boş bırakılmış alan varsa indirmeden önce liste hâlinde uyarı çıkar. İndirilen tek `.html` dosyasını doğrudan IT ekibine CDN yayımı için gönderebilirsiniz.
 
 ### Eski Bir Bülteni Tekrar Düzenleme
 Bu araçla üretilen her `.html` dosyası kendi düzenleme verisini içinde taşır. Daha sonra değişiklik yapmak için sağ üstteki **`Dosya ▾ → Eski HTML / Taslak Yükle`** menüsünden o `.html` dosyasını seçmeniz yeterlidir.
@@ -35,7 +36,7 @@ Bu proje üzerinde değişiklik yaparken aşağıdaki kurallar **vazgeçilmezdir
 - Sağ taraftaki telefon önizlemesi daima gerçek **`9:19.5` (`390 × 844`)** oranını koruyarak orantılı ölçeklenmelidir.
 
 ### C. Tek Dosya CDN & İkon Standartları
-- **Sıfır dış bağımlılık:** Üretilen `.html` dosyası CDN'e tek dosya olarak yükleneceği için tüm logolar ve yüklenen görseller base64 olarak gömülür (detay sayfası kart görselini tekrar kopyalamaz, `data-reuse-asset` ile paylaşır). Harici JS/CSS CDN linki eklemeyin (yalnızca Google Fonts `Poppins` hariç).
+- **Sıfır dış bağımlılık:** Üretilen `.html` dosyası CDN'e tek dosya olarak yükleneceği için tüm logolar ve yüklenen görseller base64 olarak gömülür (detay sayfası kart görselini tekrar kopyalamaz, `data-reuse-asset` ile paylaşır). Harici JS/CSS/font linki eklemeyin. **Poppins** fontu (SIL OFL 1.1) `fonts-data.js` içinde base64 olarak durur ve hem çıktıya hem stüdyo arayüzüne gömülür; Google Fonts'a istek atılmaz.
 - **Ok ve arayüz ikonları:** Düz metin Unicode okları (`→`, `←`, `‹`, `›`, `↑`, `↓`) yerine **Lucide Icons (MIT)** inline SVG ikonları kullanılır (`stroke-width="2.25"`, `stroke-linecap="round"`, `stroke-linejoin="round"`).
 - **Bağlantı güvenliği:** Kullanıcıdan alınan tüm URL'ler `generator.js` içindeki `safeUrl()` fonksiyonundan geçirilmelidir (`https://` unutulursa otomatik tamamlar, güvensiz protokolleri engeller).
 - **`file://` uyumluluğu:** Araç yerel dosyadan çift tıklanarak çalıştığı için `fetch()` ile yerel dosya okuyan yapılar eklemeyin (CORS hatası verir).
@@ -51,6 +52,7 @@ kuis-ai-newsletter-studio/
 ├── app.js              # Editör akışı, görsel sıkıştırma, içe/dışa aktarma
 ├── generator.js        # newsletter_tasarim.html uyumlu tek-dosya HTML üretici
 ├── assets-data.js      # Resmi KUIS AI & KU logoları ve örnek görseller (base64)
+├── fonts-data.js       # Gömülü Poppins fontu (latin + latin-ext, base64)
 ├── verify.mjs          # Otomatik doğrulama testi
 ├── README.md           # Kullanım ve ekip kuralları
 └── reference/

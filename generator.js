@@ -258,14 +258,23 @@
     return JSON.stringify(clone).replace(/<\//g, '<\\/');
   }
 
-  function generateNewsletterHTML(state, assets) {
+  // opts.previewLang: stüdyo önizlemesi için başlangıç dili. Önizleme blob: adresinde açıldığından
+  // ?lang=en eklenemez (tarayıcı yüklemez); dil bu yolla verilir. İndirilen HTML'de kullanılmaz.
+  function generateNewsletterHTML(state, assets, opts) {
     const A = assets || window.KUIS_ASSETS || {};
+    const forceEn = !!(opts && opts.previewLang === 'en');
     const kuisLogo = A.kuisLogoNeg || '';
     const kuLogo = A.kuLogoWhite || '';
     const monthMeta = getMonthMeta(state);
     const issueNo = String(state.issueNumber || '15').trim();
     const issueTr = `SAYI ${issueNo}`;
     const issueEn = `ISSUE ${issueNo}`;
+
+    // Poppins dosyaya gömülür (fonts-data.js). Yüklenmemişse Google Fonts'a geri düşer.
+    const fontCss = A.poppinsCss || (typeof window !== 'undefined' && window.KUIS_FONT_CSS) || '';
+    const fontHead = fontCss
+      ? `<style>/* Poppins — SIL Open Font License 1.1 */\n${fontCss}\n</style>`
+      : '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">';
 
     const pageTitleTr = `KUIS AI Bülten · ${monthMeta.trTitle} · Sayı ${issueNo}`;
     const pageTitleEn = `KUIS AI Newsletter · ${monthMeta.enTitle} · Issue ${issueNo}`;
@@ -614,7 +623,7 @@ ${itemsHtml}
     if (h === '#dark' || h.indexOf('#dark/') === 0 || qs.get('theme') === 'dark') isDark = true;
     if (qs.get('theme') === 'light') isDark = false;
     if (!isDark) document.documentElement.classList.add('light');
-    if (qs.get('lang') === 'en') document.documentElement.classList.add('en');
+    if (qs.get('lang') === 'en'${forceEn ? " || true" : ''}) document.documentElement.classList.add('en');
     if (qs.get('baslik') === 'sag') document.documentElement.classList.add('title-right');
     // Mobil ve masaüstü algılama (ekran genişliği + dokunmatik cihaz + userAgent)
     function syncDeviceMode() {
@@ -627,8 +636,7 @@ ${itemsHtml}
     window.addEventListener('orientationchange', syncDeviceMode, { passive: true });
   })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+${fontHead}
 <style>
   /* ---------- KUIS AI design tokens (newsletter_tasarim.html birebir) ---------- */
   :root {
@@ -1184,11 +1192,54 @@ ${detailArticlesHtml}
 </body></html>`;
   }
 
+  // EN alanı boş kalan ve otomatik çevrilemeyen Türkçe metinleri listeler (İngilizce sayfada Türkçe kalır)
+  // Metin alanları: Türkçe harf varsa Türkçedir. İsim alanları (konuşmacı, alıntı sahibi): "Koç", "Gözde Ünal"
+  // gibi özel isimler İngilizcede de aynı kalır; yalnızca küçük harfle başlayan Türkçe kelime varsa uyarılır.
+  const TR_HARF = /[çğıöşüÇĞİÖŞÜ]/;
+  const TR_KUCUK_KELIME = /(^|[\s(·,–-])[a-zçğıöşüâî]*[çğıöşü][a-zçğıöşüâî]*/;
+  function findMissingEn(state) {
+    if (state.showLangSwitch === false) return [];
+    const out = [];
+    const kontrol = (yer, tr, enEtkin, isimAlani) => {
+      const t = String(tr || '').trim();
+      const turkce = isimAlani ? TR_KUCUK_KELIME.test(t) : TR_HARF.test(t);
+      if (t && turkce && String(enEtkin || '').trim() === t) out.push(yer);
+    };
+    const bos = v => String(v || '').trim();
+    const cov = state.cover || {};
+    if (cov.show !== false) {
+      kontrol('Kapak · başlık', cov.titleTr, bos(cov.titleEn) || cov.titleTr);
+      kontrol('Kapak · alt konular', cov.topicsTr, bos(cov.topicsEn) || cov.topicsTr);
+    }
+    (state.cards || []).forEach((c, i) => {
+      const ad = `İçerik ${i + 1} (${bos(c.titleTr).slice(0, 40) || 'başlıksız'})`;
+      kontrol(`${ad} · etiket`, c.tagTr, autoEnTag(c.tagTr, c.tagEn));
+      kontrol(`${ad} · başlık`, c.titleTr, bos(c.titleEn) || c.titleTr);
+      kontrol(`${ad} · özet`, c.summaryTr, bos(c.summaryEn) || c.summaryTr);
+      kontrol(`${ad} · alıntı`, c.quoteTr, bos(c.quoteEn) || c.quoteTr);
+      kontrol(`${ad} · alıntı sahibi`, c.quoteAuthorTr, bos(c.quoteAuthorEn) || c.quoteAuthorTr, true);
+      kontrol(`${ad} · buton`, c.buttonTr, autoEnBtn(c.buttonTr, c.buttonEn));
+      if (c.actionMode === 'detail') {
+        kontrol(`${ad} · açılan sayfa metni`, c.fullContentTr, bos(c.fullContentEn) || c.fullContentTr);
+        kontrol(`${ad} · yazar satırı`, c.authorMetaTr, bos(c.authorMetaEn) || c.authorMetaTr);
+      }
+    });
+    if (state.showEvents !== false) (state.events || []).forEach((ev, i) => {
+      const ad = `Etkinlik ${i + 1} (${bos(ev.titleTr).slice(0, 40) || 'başlıksız'})`;
+      kontrol(`${ad} · başlık`, ev.titleTr, bos(ev.titleEn) || ev.titleTr);
+      kontrol(`${ad} · alt satır`, ev.subtitleTr, bos(ev.subtitleEn) || ev.subtitleTr, true);
+      kontrol(`${ad} · tür`, ev.kindTr, autoEnTag(ev.kindTr, ev.kindEn), true);
+      kontrol(`${ad} · buton`, ev.buttonTr, autoEnBtn(ev.buttonTr, ev.buttonEn));
+    });
+    return out;
+  }
+
   window.KUISGenerator = {
     MONTHS,
     generateNewsletterHTML,
     getMonthMeta,
     slugify,
-    safeUrl
+    safeUrl,
+    findMissingEn
   };
 })();
