@@ -1,0 +1,151 @@
+// Self-contained verification check for KUIS AI Newsletter Studio (node verify.mjs)
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const sandbox = { window: {} };
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'assets-data.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'generator.js'), 'utf8'), sandbox);
+
+const { KUIS_ASSETS, KUISGenerator } = sandbox.window;
+assert.ok(KUIS_ASSETS.kuisLogoNeg.startsWith('data:image/png;base64,'), 'Missing KUIS negative logo');
+assert.ok(KUIS_ASSETS.kuLogoWhite.startsWith('data:image/png;base64,'), 'Missing KU white logo');
+
+// Generate December 2026 sample newsletter with both Detail-view card and Direct-link card
+const testState = {
+  issueNumber: '16',
+  monthMode: 'preset',
+  monthId: '12',
+  year: '2026',
+  prevIssueUrl: 'https://ai.ku.edu.tr/media/newsletter/sayi-15.html',
+  nextIssueUrl: '',
+  archiveUrl: 'https://ai.ku.edu.tr/media/newsletter/',
+  showLangSwitch: true,
+  titlePosition: 'left',
+  defaultTheme: 'light',
+  cover: {
+    show: true,
+    image: KUIS_ASSETS.sampleCover,
+    titleTr: 'Çok Modlu Akıl Yürütme ve Yeni Patent Başvurusu',
+    titleEn: 'Multimodal Reasoning and New Patent Filing',
+    topicsTr: 'Araştırma · Patent · Yeni Yayın · KUIS AI Talks',
+    topicsEn: 'Research · Patent · New Paper · KUIS AI Talks',
+    linkMode: 'detail',
+    targetCardId: 'c1'
+  },
+  cards: [
+    {
+      id: 'c1',
+      anchorId: 'arastirma',
+      layout: 'side-left',
+      tagTr: 'Araştırma',
+      tagEn: 'Research',
+      tagColor: 'red',
+      image: KUIS_ASSETS.sampleNews1,
+      titleTr: 'Büyük Dil Modellerinde Çok Modlu Akıl Yürütme',
+      titleEn: 'Multimodal Reasoning in Large Language Models',
+      summaryTr: 'Kısa kart özeti burada yer alır.',
+      summaryEn: 'Short card summary goes here.',
+      quoteTr: '“Denetlenebilir yapay zekâ adımları.”',
+      quoteAuthorTr: 'Dr. Ad Soyad',
+      buttonTr: 'Devamı →',
+      buttonEn: 'Read more →',
+      actionMode: 'detail',
+      fullContentTr: 'İlk paragraf tam metni.\n\n## Teknik Katkılar\n\n- Madde bir\n- Madde iki',
+      fullContentEn: 'First paragraph full text.\n\n## Technical Contributions\n\n- Item one\n- Item two',
+      buttonUrl: 'https://ai.ku.edu.tr/research/',
+      externalBtnTr: 'Araştırma Sayfası →',
+      externalBtnEn: 'Research Page →'
+    },
+    {
+      id: 'c2',
+      anchorId: 'etkinlik-kayit',
+      layout: 'side-right',
+      tagTr: 'Etkinlik',
+      tagEn: 'Event',
+      tagColor: 'teal',
+      image: KUIS_ASSETS.sampleNews4,
+      titleTr: 'Doğrudan Kayıt Linkli Etkinlik Kartı',
+      titleEn: 'Direct Registration Event Card',
+      summaryTr: 'Bu kart doğrudan harici kayıt formuna yönlendirir.',
+      summaryEn: 'This card redirects directly to external registration.',
+      buttonTr: 'Kayıt →',
+      buttonEn: 'Register →',
+      actionMode: 'link',
+      buttonUrl: 'https://ai.ku.edu.tr/events/register'
+    }
+  ],
+  showEvents: true,
+  events: [
+    {
+      id: 'e1',
+      dateMode: 'dated',
+      day: '18',
+      monthId: '12',
+      kindTr: 'KUIS AI Talks',
+      titleTr: ' December Seminar',
+      subtitleTr: 'Prof. Dr. Speaker · Koç University',
+      buttonTr: 'Detay →',
+      url: 'https://ai.ku.edu.tr/events/'
+    }
+  ],
+  footer: {
+    webUrl: 'https://ai.ku.edu.tr',
+    email: 'ai-info@ku.edu.tr'
+  }
+};
+
+const html = KUISGenerator.generateNewsletterHTML(testState, KUIS_ASSETS);
+
+// Core structural & design-fidelity assertions
+assert.ok(html.includes('SAYI 16'), 'Issue TR badge missing');
+assert.ok(html.includes('ISSUE 16'), 'Issue EN badge missing');
+assert.ok(html.includes('ARALIK 2026'), 'Month TR bar missing');
+assert.ok(html.includes('DECEMBER 2026'), 'Month EN bar missing');
+assert.ok(html.includes('data-open-detail="arastirma"'), 'Detail trigger missing on detail-mode card');
+assert.ok(html.includes('data-detail-id="arastirma"'), 'Detail page section missing');
+assert.ok(html.includes('<h3>Teknik Katkılar</h3>'), 'Rich subheading in detail prose missing');
+assert.ok(html.includes('<li>Madde bir</li>'), 'Rich bullet list in detail prose missing');
+assert.ok(html.includes('href="https://ai.ku.edu.tr/events/register" target="_blank"'), 'Direct redirect link card missing');
+assert.ok(html.includes('syncDeviceMode'), 'Mobile/Desktop detection script missing');
+
+// Verify zero base64 duplication in embedded #kuis-bulten-state
+const stateMatch = html.match(/<script type="application\/json" id="kuis-bulten-state">([\s\S]*?)<\/script>/);
+assert.ok(stateMatch, 'Embedded re-import state missing');
+assert.ok(!stateMatch[1].includes('data:image/'), 'Embedded JSON must reference DOM assets instead of duplicating base64');
+const parsedEmbedded = JSON.parse(stateMatch[1]);
+assert.equal(parsedEmbedded.cover.image, '__DOM_ASSET__:cover');
+assert.equal(parsedEmbedded.cards[0].image, '__DOM_ASSET__:card-0');
+
+// Verify Lucide SVG icons replaced raw arrows
+assert.ok(html.includes('class="ico-arr"'), 'Lucide arrow SVG missing');
+assert.ok(html.includes('class="ico-chev"'), 'Lucide chevron SVG missing');
+
+// Verify bi-monthly & cross-year periods
+assert.equal(KUISGenerator.getMonthMeta({ monthMode: 'preset', monthId: '11-12', year: '2026' }).trBar, 'KASIM – ARALIK 2026');
+assert.equal(KUISGenerator.getMonthMeta({ monthMode: 'preset', monthId: '12-01', year: '2026' }).trBar, 'ARALIK 2026 – OCAK 2027');
+assert.equal(KUISGenerator.getMonthMeta({ monthMode: 'preset', monthId: '12-01', year: '2026' }).enBar, 'DECEMBER 2026 – JANUARY 2027');
+
+// Verify safeUrl normalization & XSS guard
+assert.equal(KUISGenerator.safeUrl('ai.ku.edu.tr/events'), 'https://ai.ku.edu.tr/events');
+assert.equal(KUISGenerator.safeUrl('javascript:alert(1)'), '#');
+
+// Verify visibility toggles omit disabled UI elements cleanly
+const minimalHtml = KUISGenerator.generateNewsletterHTML({
+  ...testState,
+  showIssueBadge: false,
+  showLangSwitch: false,
+  showToc: false,
+  showUnsubscribe: false,
+  showRelatedInDetail: false
+}, KUIS_ASSETS);
+assert.ok(!minimalHtml.includes('Abonelikten çık'), 'Unsubscribe should be hidden when disabled');
+assert.ok(!minimalHtml.includes('class="toc"'), 'TOC should be hidden when disabled');
+assert.ok(!minimalHtml.includes('class="detail-related"'), 'Related stories should be hidden when disabled');
+
+console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');

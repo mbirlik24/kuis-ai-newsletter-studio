@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KUIS AI · Marka Kiti & Tasarım Rehberi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0c1b3e;
+      --band: #081430;
+      --band-2: #102857;
+      --blue: #2068b0;
+      --sky: #4fa6e6;
+      --red: #a6192e;
+      --ink: #1e293b;
+      --text: #475569;
+      --mute: #64748b;
+      --line: #e2e8f0;
+      --soft: #f8fafc;
+      --page: #f1f5f9;
+      --card: #ffffff;
+      --success: #0f7a6e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font: 13.5px/1.45 'Poppins', system-ui, sans-serif;
+      color: var(--text);
+      background: var(--page);
+      padding-bottom: 40px;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      background: #fff;
+      box-shadow: 0 4px 24px rgba(12, 27, 62, 0.07);
+    }
+
+    /* Masthead - Kompakt 72px */
+    .mast {
+      background: linear-gradient(90deg, #081430 0%, #0c1b3e 55%, #102857 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      height: 72px;
+      border-bottom: 3px solid var(--red);
+    }
+    .mast img { height: 38px; display: block; }
+    .mast .rule { width: 1px; height: 38px; background: rgba(255, 255, 255, 0.25); }
+    .mast h1 { font: 600 20px/1.1 'Poppins'; }
+    .mast h1 small {
+      display: block;
+      margin-top: 4px;
+      font: 500 11px/1 'Poppins';
+      letter-spacing: .06em;
+      color: var(--sky);
+      text-transform: uppercase;
+    }
+
+    /* Sticky Sub Nav Bar */
+    .bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--band-2);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      height: 36px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .bar .brand-title {
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      letter-spacing: .03em;
+      color: #cfe3f7;
+    }
+    .bar nav { display: flex; overflow-x: auto; }
+    .bar nav a {
+      color: #cfe3f7;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+    .bar nav a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; text-decoration: none; }
+    .bar .v {
+      background: var(--red);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      font-weight: 700;
+    }
+
+    /* Section Styling - Kompakt & Boşluksuz */
+    section {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #edf2f7;
+    }
+    .sec-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 700 17px/1.2 'Poppins';
+      color: var(--navy);
+    }
+    .sec-title .n {
+      background: var(--navy);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 6px;
+      font-weight: 700;
+    }
+    .sec-lead {
+      font-size: 12.5px;
+      color: var(--mute);
+      margin-top: 2px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    /* Grid Layouts */
+    .grid { display: grid; gap: 10px; }
+    .g2 { grid-template-columns: 1fr 1fr; }
+    .g3 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+
+    /* Compact Cards */
+    .card-box {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 12px 14px;
+    }
+    .card-box h3 {
+      font: 600 13px/1.3 'Poppins';
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    /* 01 Logos - Kompakt Sahne */
+    .logo-card {
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .logo-stage {
+      height: 72px;
+      display: grid;
+      place-items: center;
+      padding: 10px;
+    }
+    .logo-stage img { max-height: 44px; max-width: 90%; }
+    .logo-stage.d { background: var(--band); }
+    .logo-stage.l { background: #ffffff; }
+    .logo-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      background: var(--soft);
+      border-top: 1px solid var(--line);
+    }
+    .logo-cap b { color: var(--navy); font-weight: 600; }
+    .logo-cap a {
+      font-size: 10.5px;
+      font-weight: 600;
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      color: var(--blue);
+    }
+
+    /* 02 Color Swatches - Yatay Kompakt Satırlar */
+    .sw-group-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin: 10px 0 6px;
+    }
+    .sw-group-title:first-child { margin-top: 0; }
+    .sw-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 6px 10px;
+    }
+    .sw-thumb {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    .sw-meta { font-size: 11.5px; line-height: 1.3; flex: 1; }
+    .sw-meta b { display: block; color: var(--navy); font-size: 12px; font-weight: 600; }
+    .sw-meta code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--mute);
+    }
+    .sw-meta span { display: block; color: var(--text); font-size: 10.5px; }
+
+    /* 03 Typography - Kompakt Tablo */
+    .type-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .type-table th {
+      background: var(--soft);
+      color: var(--navy);
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 11.5px;
+    }
+    .type-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    .type-table tr:last-child td { border-bottom: 0; }
+    .type-k { font-size: 11px; color: var(--mute); }
+    .type-k b { color: var(--navy); display: block; font-size: 12px; }
+
+    /* 04 Themes */
+    .theme-col {
+      border: 1px solid var(--line);
+    }
+    .theme-header {
+      padding: 6px 12px;
+      font-weight: 600;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .theme-col.dark .theme-header { background: #050c22; color: #fff; }
+    .theme-col.light .theme-header { background: #e8edf6; color: var(--navy); }
+    .theme-col table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .theme-col td { padding: 5px 10px; border-top: 1px solid var(--line); }
+    .theme-col td:first-child { width: 34%; font-weight: 600; color: var(--navy); }
+    .theme-col.dark td:first-child { color: #0c1b3e; }
+    .theme-col .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      vertical-align: -1px;
+      margin-right: 6px;
+      border: 1px solid rgba(0,0,0,0.15);
+    }
+
+    /* 05 Components */
+    .tag {
+      display: inline-block;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      line-height: 1;
+      margin-right: 4px;
+    }
+    .btn {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 5px 12px;
+      text-decoration: none;
+    }
+    .btn.o {
+      background: transparent;
+      color: var(--navy);
+      border: 1.5px solid var(--navy);
+      padding: 4px 10px;
+    }
+    .mbar {
+      background: var(--band-2);
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .mbar span { padding: 6px 8px; }
+    .mbar .v { background: transparent; }
+    .date-box {
+      display: inline-block;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,.2);
+      background: var(--band);
+      color: #fff;
+      padding: 4px 8px;
+      line-height: 1.05;
+    }
+    .date-box b { display: block; font: 700 16px/1 'Poppins'; }
+    .date-box span { font-size: 9.5px; font-weight: 700; color: var(--sky); letter-spacing: .08em; }
+
+    /* 06 Templates */
+    .tpl-card {
+      border: 1px solid var(--line);
+      background: var(--page);
+    }
+    .tpl-frame {
+      height: 320px;
+      overflow: hidden;
+      position: relative;
+      background: #fff;
+    }
+    .tpl-frame iframe {
+      width: 1000px;
+      height: 2200px;
+      border: 0;
+      transform: scale(.48);
+      transform-origin: 0 0;
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+    }
+    .tpl-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .tpl-cap b { color: var(--navy); }
+
+    /* 07 Do's & Don'ts */
+    .vision-box {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--blue);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .vision-box b { color: var(--navy); font-size: 13px; }
+    .vision-box p { margin-top: 3px; color: var(--ink); }
+
+    .do-dont-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .do-box, .dont-box {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 12px 14px;
+    }
+    .do-box { border-top: 3px solid var(--success); }
+    .dont-box { border-top: 3px solid var(--red); }
+    .do-box h3 { color: var(--success); font: 700 13px/1 'Poppins'; margin-bottom: 6px; }
+    .dont-box h3 { color: var(--red); font: 700 13px/1 'Poppins'; margin-bottom: 6px; }
+    .rule-list { list-style: none; font-size: 12px; line-height: 1.45; }
+    .rule-list li {
+      position: relative;
+      padding-left: 16px;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .do-box .rule-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: var(--success);
+      font-weight: 700;
+    }
+    .dont-box .rule-list li::before {
+      content: "✕";
+      position: absolute;
+      left: 0;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    /* Visual Never Example */
+    .never-banner {
+      border: 1px solid #fecaca;
+      background: #fff5f5;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .never-banner b { color: var(--red); font-size: 13px; }
+    .never-banner p { font-size: 12px; color: var(--ink); margin-top: 3px; }
+    .never-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .never-col span { display: block; font-size: 10.5px; font-weight: 700; margin-bottom: 3px; }
+    .never-col.no span { color: var(--red); }
+    .never-col.yes span { color: var(--success); }
+    .mock-strip {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      font-size: 10.5px;
+    }
+    .mock-strip.bad {
+      text-align: center;
+      padding: 14px 8px;
+      color: var(--red);
+      font-weight: 700;
+    }
+    .mock-strip.good {
+      background: #081430;
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .04em;
+      padding: 6px 10px;
+    }
+    .mock-content {
+      height: 10px;
+      background: #e2e8f0;
+      margin-top: 4px;
+    }
+
+    /* Code Snippet */
+    pre {
+      background: #0b1735;
+      color: #d9e6ff;
+      padding: 10px 14px;
+      font: 11px/1.45 ui-monospace, Consolas, monospace;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+    }
+
+    /* Footer */
+    .foot {
+      background: var(--band);
+      color: #b9c8e4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 28px;
+      border-top: 3px solid var(--red);
+      font-size: 11.5px;
+    }
+    .foot .logos { display: flex; align-items: center; gap: 14px; }
+    .foot img { height: 28px; }
+    .foot .rule { width: 1px; height: 28px; background: rgba(255, 255, 255, 0.25); }
+
+    @media (max-width: 860px) {
+      .g2, .g3, .g4, .do-dont-grid, .never-demo { grid-template-columns: 1fr; }
+      section, .mast, .foot { padding-left: 14px; padding-right: 14px; }
+      .bar { height: auto; flex-wrap: wrap; }
+      .bar nav { width: 100%; border-top: 1px solid rgba(255,255,255,0.1); }
+      .sec-head { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Masthead (Kompakt 72px) -->
+  <header class="mast">
+    <img src="assets/kuis-hd-neg.png" alt="KUIS AI Center">
+    <span class="rule"></span>
+    <div>
+      <h1>Marka Kiti & Tasarım Rehberi</h1>
+      <small>Koç Üniversitesi İş Bankası Yapay Zekâ Merkezi · v1.3</small>
+    </div>
+  </header>
+
+  <!-- Sticky Nav Bar -->
+  <div class="bar">
+    <span class="brand-title">KUIS AI · RESMÎ MARKA KİTİ</span>
+    <nav>
+      <a href="#logo">01 Logolar</a>
+      <a href="#renk">02 Renkler</a>
+      <a href="#tip">03 Tipografi</a>
+      <a href="#tema">04 Temalar</a>
+      <a href="#bilesen">05 Bileşenler</a>
+      <a href="#sablon">06 Şablonlar</a>
+      <a href="#kural">07 Kurallar & Do/Don't</a>
+      <a href="#ilke">08 İlkeler</a>
+      <a href="#standart">09 Standart</a>
+    </nav>
+    <a href="#kural" class="v">Vizyon</a>
+  </div>
+
+  <!-- 01 LOGOLAR -->
+  <section id="logo">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">01</span>Logolar & Kullanım Standartları</div>
+      <span style="font-size:11px;color:var(--mute)">Açık/koyu zemin, dikey ayraç kuralı</span>
+    </div>
+    <p class="sec-lead">Her logonun açık ve koyu versiyonu bulunur. Koyu zeminde mutlaka negatif (beyaz yazılı) versiyon kullanılır. KUIS AI ile Koç Üniversitesi logoları yan yana geldiğinde aralarına 1 px ince dikey çizgi konur ve optik yükseklikleri eşitlenir.</p>
+    <div class="grid g4">
+      <div class="logo-card">
+        <div class="logo-stage l"><img src="assets/kuis-hd.png" alt="KUIS AI Renkli"></div>
+        <div class="logo-cap"><b>KUIS AI · Renkli</b><a href="assets/kuis-hd.png" download>PNG</a></div>
+      </div>
+      <div class="logo-card">
+        <div class="logo-stage d"><img src="assets/kuis-hd-neg.png" alt="KUIS AI Negatif"></div>
+        <div class="logo-cap"><b>KUIS AI · Negatif</b><a href="assets/kuis-hd-neg.png" download>PNG</a></div>
+      </div>
+      <div class="logo-card">
+        <div class="logo-stage l"><img src="assets/ku-logo-renkli.png" alt="Koç Üniversitesi Renkli"></div>
+        <div class="logo-cap"><b>Koç Üniv. · Renkli</b><a href="assets/ku-logo-renkli.png" download>PNG</a></div>
+      </div>
+      <div class="logo-card">
+        <div class="logo-stage d"><img src="assets/ku-logo-max.png" alt="Koç Üniversitesi Beyaz"></div>
+        <div class="logo-cap"><b>Koç Üniv. · Beyaz</b><a href="assets/ku-logo-max.png" download>PNG</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 RENK PALETİ -->
+  <section id="renk">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">02</span>Renk Paleti (3 Renk Kuralı)</div>
+      <span style="font-size:11px;color:var(--mute)">Kompakt renk kodları ve kullanım alanları</span>
+    </div>
+    <p class="sec-lead">Ana renkler KUIS AI kurumsal kimliğinden, eylem kırmızısı Koç Üniversitesi kimliğinden, nötr tonlar resmî web sitesinden alınmıştır.</p>
+
+    <div class="sw-group-title">1 · Marka & Vurgu Renkleri</div>
+    <div class="grid g4">
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#0c1b3e"></div>
+        <div class="sw-meta">
+          <b>KUIS Lacivert</b>
+          <code>#0C1B3E</code>
+          <span>Logo metni, ana başlıklar</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#2068b0"></div>
+        <div class="sw-meta">
+          <b>KUIS Mavi</b>
+          <code>#2068B0</code>
+          <span>Logo ikonu, "Yayın", buton</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#4fa6e6"></div>
+        <div class="sw-meta">
+          <b>Gök Mavi</b>
+          <code>#4FA6E6</code>
+          <span>Koyu zeminde alt metin/vurgu</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#a6192e"></div>
+        <div class="sw-meta">
+          <b>Koç Kırmızısı</b>
+          <code>#A6192E</code>
+          <span>Aktif sekme, "Haber", buton</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sw-group-title">2 · Bant ve Yüzey Renkleri</div>
+    <div class="grid g4">
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#081430"></div>
+        <div class="sw-meta">
+          <b>Bant Koyu</b>
+          <code>#081430</code>
+          <span>Banner (72px), footer, Talks bandı</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#102857"></div>
+        <div class="sw-meta">
+          <b>Bant Orta</b>
+          <code>#102857</code>
+          <span>Ay çubuğu, kategori alternatifi</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#0f7a6e"></div>
+        <div class="sw-meta">
+          <b>Petrol Yeşili</b>
+          <code>#0F7A6E</code>
+          <span>"Etkinlik" etiketi, onay durumu</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#e3eef9"></div>
+        <div class="sw-meta">
+          <b>Açık Mavi Bant</b>
+          <code>#E3EEF9</code>
+          <span>"Bu sayıda" şeridi, bölüm bandı</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sw-group-title">3 · Metin & Arayüz Tonları</div>
+    <div class="grid g4">
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#201f2b"></div>
+        <div class="sw-meta">
+          <b>Mürekkep (Açık Tema)</b>
+          <code>#201F2B</code>
+          <span>Başlıklar ve ana içerik</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#464e5f"></div>
+        <div class="sw-meta">
+          <b>Metin (Açık Tema)</b>
+          <code>#464E5F</code>
+          <span>Gövde metinleri</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#e9eefa"></div>
+        <div class="sw-meta">
+          <b>Açık Mürekkep (Koyu)</b>
+          <code>#E9EEFA</code>
+          <span>Koyu tema başlıkları</span>
+        </div>
+      </div>
+      <div class="sw-item">
+        <div class="sw-thumb" style="background:#5d6476"></div>
+        <div class="sw-meta">
+          <b>Yardımcı Metin</b>
+          <code>#5D6476</code>
+          <span>Tarih, kredi (kontrast ≥ 5:1)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 TİPOGRAFİ -->
+  <section id="tip">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">03</span>Tipografi Hiyerarşisi (Doğal Poppins)</div>
+      <span style="font-size:11px;color:var(--mute)">Normal yazı tipi, yapay genişletme yok</span>
+    </div>
+    <p class="sec-lead">Google Fonts üzerinden <b>Poppins</b> font ailesi kullanılır. Yapay genişletme (scaleX) ve ince ağırlıklar (300 ve altı) kullanılmaz. Bülten başlığı dahil tüm başlıklar doğal Poppins ile yazılır.</p>
+    <table class="type-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Öğe & Font</th>
+          <th style="width:24%">Ölçü & Ağırlık</th>
+          <th>Canlı Görünüm</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="type-k"><b>Banner Başlığı</b>Poppins</div></td>
+          <td>Bold 700 · 22 px · normal yazı</td>
+          <td><span style="font:700 20px/1 'Poppins';color:var(--navy);letter-spacing:.06em">BÜLTEN · NEWSLETTER</span></td>
+        </tr>
+        <tr>
+          <td><div class="type-k"><b>Haber / Kart Başlığı</b>Poppins (Etiket ile Yan Yana)</div></td>
+          <td>SemiBold 600 · 14.5 px · 1.35</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="tag" style="background:var(--red);flex-shrink:0">ARAŞTIRMA</span>
+              <span style="flex:1;min-width:0;font:600 14.5px/1.3 'Poppins';color:var(--navy)">Büyük Dil Modellerinde Çok Modlu Akıl Yürütme Üzerine Yeni Yaklaşım</span>
+            </div>
+            <div style="font-weight:400;font-size:12.5px;line-height:1.4;color:var(--mute);margin-top:4px">
+              Özet metin bir alt satırdan başlar; araya tire veya ayırıcı çizgi konmaz.
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td><div class="type-k"><b>Bölüm Bandı Başlığı</b>Poppins</div></td>
+          <td>SemiBold 600 · 17 px · 1.25</td>
+          <td style="font:600 15px/1.2 'Poppins';color:var(--navy)">Yaklaşan KUIS AI Talks</td>
+        </tr>
+        <tr>
+          <td><div class="type-k"><b>Gövde Metni</b>Poppins</div></td>
+          <td>Regular 400 · 13.5 px · 1.45</td>
+          <td style="font:400 13px/1.45 'Poppins';color:var(--text)">Düşük satır aralığı (line-spacing 1.45) ile kompakt ve verimli içerik akışı.</td>
+        </tr>
+        <tr>
+          <td><div class="type-k"><b>Kategori Etiketi</b>Poppins</div></td>
+          <td>Bold 700 · 10.5 px · büyük harf</td>
+          <td><span class="tag" style="background:var(--red)">Haber</span><span class="tag" style="background:var(--blue)">Yayın</span><span class="tag" style="background:var(--success)">Etkinlik</span></td>
+        </tr>
+        <tr>
+          <td><div class="type-k"><b>Aksiyon / Buton</b>Poppins</div></td>
+          <td>Bold 700 · 12.5 px</td>
+          <td><a href="#" style="font:700 12.5px 'Poppins';color:var(--blue)">Devamı →</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 04 TEMALAR -->
+  <section id="tema">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">04</span>Açık ve Koyu Tema Sistemi</div>
+      <span style="font-size:11px;color:var(--mute)">Varsayılan açık tema, URL üzerinden #dark desteği</span>
+    </div>
+    <div class="grid g2">
+      <div class="theme-col light">
+        <div class="theme-header"><b>Açık Tema (Varsayılan & Kurumsal)</b><span>Web & E-posta</span></div>
+        <table>
+          <tr><td><span class="dot" style="background:#f1f5f9"></span>Sayfa Zemini</td><td><code>#F1F5F9</code> (Hafif gri-mavi fon)</td></tr>
+          <tr><td><span class="dot" style="background:#ffffff"></span>İçerik & Kart</td><td><code>#FFFFFF</code> (Kenarlık: <code>#DFE4EE</code>)</td></tr>
+          <tr><td><span class="dot" style="background:#201f2b"></span>Başlık / Gövde</td><td><code>#201F2B</code> / <code>#464E5F</code></td></tr>
+          <tr><td><span class="dot" style="background:#2068b0"></span>Bağlantılar</td><td><code>#2068B0</code> (KUIS Mavi)</td></tr>
+        </table>
+      </div>
+      <div class="theme-col dark">
+        <div class="theme-header"><b>Koyu Tema (#dark)</b><span>Akşam & Ekran Okuma</span></div>
+        <table>
+          <tr><td><span class="dot" style="background:#050c22"></span>Sayfa Zemini</td><td><code>#050C22</code> (Mavi derin ışıma)</td></tr>
+          <tr><td><span class="dot" style="background:#0f2047"></span>İçerik & Kart</td><td><code>#0F2047</code> (Kenarlık: %10 beyaz)</td></tr>
+          <tr><td><span class="dot" style="background:#e9eefa"></span>Başlık / Gövde</td><td><code>#E9EEFA</code> / <code>#B6C3DE</code></td></tr>
+          <tr><td><span class="dot" style="background:#7cc0f5"></span>Bağlantılar</td><td><code>#7CC0F5</code> (Açık mavi)</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 BİLEŞENLER -->
+  <section id="bilesen">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">05</span>Bileşenler & Arayüz Parçaları</div>
+      <span style="font-size:11px;color:var(--mute)">Kenarlara yaslı, kompakt bant blokları</span>
+    </div>
+    <div class="grid g3">
+      <div class="card-box">
+        <h3>Ay Çubuğu (Kompakt İleri/Geri Okları)</h3>
+        <div class="mbar"><span>‹</span><span class="v">KASIM 2026</span><span>›</span><span style="background:rgba(255,255,255,.1)">Arşiv</span></div>
+        <p style="font-size:11.5px;margin-top:6px;color:var(--text)">Kare çerçevesiz serbest oklar ve header laciverti (#081430) aktif ay.</p>
+        <div style="margin-top:6px;background:#e3eef9;color:#0c1b3e;display:flex;font-size:11px;height:24px;align-items:center;padding:0 8px">
+          <span style="font-weight:700;color:#2068b0;margin-right:6px">Bu sayıda:</span>Haberler | Yayın | Etkinlik
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Kategori Etiketleri & Butonlar</h3>
+        <div style="margin-bottom:6px">
+          <span class="tag" style="background:var(--red)">Haber</span>
+          <span class="tag" style="background:var(--blue)">Yayın</span>
+          <span class="tag" style="background:var(--success)">Etkinlik</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:8px">
+          <a class="btn" href="#">Tüm Etkinlikler</a>
+          <a class="btn o" href="#">Arşiv</a>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Kart Başlık & İçerik Düzeni</h3>
+        <div style="margin-bottom:6px">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="tag" style="background:var(--red);flex-shrink:0">KONFERANS</span>
+            <b style="flex:1;min-width:0;font-size:13px;line-height:1.3;color:var(--navy)">Uluslararası Yapay Zekâ Konferansı'nda Bildiri Sunumu</b>
+          </div>
+          <p style="font-size:11.5px;line-height:1.35;color:var(--mute);margin-top:4px">
+            Özet metin bir satır aşağıdan devam eder; ayırıcı tire kullanılmaz.
+          </p>
+        </div>
+        <div style="margin-top:8px;font-size:11px;color:var(--mute)">
+          Kapak (12:5), Yan kart (16:10), Çift kart (16:10).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 ŞABLONLAR -->
+  <section id="sablon">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">06</span>Şablonlar & Canlı Önizleme</div>
+      <span style="font-size:11px;color:var(--mute)">Ana web bülteni ve koyu tema</span>
+    </div>
+    <div class="grid g2">
+      <div class="tpl-card">
+        <div class="tpl-frame"><iframe src="kuis-bulten.html" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="tpl-cap"><b>Bülten · Açık Tema (Resmî Ana Sürüm)</b><a href="kuis-bulten.html" target="_blank">Aç →</a></div>
+      </div>
+      <div class="tpl-card">
+        <div class="tpl-frame"><iframe src="kuis-bulten.html#dark" scrolling="no" tabindex="-1"></iframe></div>
+        <div class="tpl-cap"><b>Bülten · Koyu Tema (#dark)</b><a href="kuis-bulten.html#dark" target="_blank">Aç →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 KURALLAR & DO'S AND DON'TS -->
+  <section id="kural">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">07</span>Tasarım Kuralları & Yapılacaklar / Yapılmayacaklar</div>
+      <span style="font-size:11px;color:var(--red);font-weight:600">Çiğdem Hoca'nın Tasarım Vizyonu</span>
+    </div>
+
+    <!-- Vizyon İlkesi -->
+    <div class="vision-box">
+      <b>ÇİĞDEM HOCA'NIN TEMEL TASARIM VİZYONU</b>
+      <p><b>"Sadelik = düzen, boşluk değil."</b> Bülten ve marka materyallerinde ferahlık adı altında dağınık, içi boş beyaz alanlar bırakılmaz. Sayfa düzeni tam genişlikte kenarlara yaslı kompakt bantlar (72px banner), etiketle aynı hizada başlayan koyu başlıklar, bir alt satırdan başlayan özet, düşük line-spacing (1.35–1.4) ve yüksek bilgi yoğunluğu ile kurulur.</p>
+    </div>
+
+    <!-- Do's and Don'ts Grid -->
+    <div class="do-dont-grid">
+      <div class="do-box">
+        <h3>YAPILACAKLAR (DO'S)</h3>
+        <ul class="rule-list">
+          <li><b>Etiket ve başlık aynı hizada:</b> [ARAŞTIRMA], [KONFERANS] gibi kategori etiketleri ile koyu renkli haber başlığı yan yana aynı satırda yer alır.</li>
+          <li><b>Özet metin bir satır aşağıda:</b> Asıl haber özeti doğrudan bir alt satırdan başlar; başlık ile gövde arasında tire (—) veya ayırıcı çizgi kullanılmaz.</li>
+          <li><b>Düşük satır aralığı &amp; kompakt font:</b> Başlık 14.5px/1.3, gövde 12.5px/1.4 bandında tutularak dikey boşluk minimize edilir.</li>
+          <li><b>Sadeleştirilmiş header laciverti ay &amp; dil rozeti:</b> Aktif ay rozeti (#081430) ve seçili dil (#102857) header lacivertinde olur; seçili olmayan dil ve SAYI 15 rozeti Koç Kırmızısı (#a6192e) rengindedir; serbest ‹ › oklarında kutu olmaz.</li>
+          <li><b>Tam genişlikte bantlar:</b> Bölüm başlıklarını daima kenara yaslı tam bant (#081430 veya #E3EEF9) olarak verin.</li>
+          <li><b>3 Renk kuralı:</b> Lacivert zemin/yazı, KUIS Mavisi bilgi, Koç Kırmızısı aksiyon.</li>
+        </ul>
+      </div>
+
+      <div class="dont-box">
+        <h3>YAPILMAYACAKLAR (DON'TS)</h3>
+        <ul class="rule-list">
+          <li><b>ASLA başlık ile özeti tireyle peş peşe dizmek:</b> Başlığın sonuna tire (—) koyup gövde metnini aynı satırda devam ettirmeyin.</li>
+          <li><b>Etiket ile başlığı dikeyde alt alta bölmek:</b> Etiketi tek başına bir satır, başlığı koca bir alt satır yapıp gereksiz dikey boşluk yaratmayın; etiket ve başlık yan yana olmalıdır.</li>
+          <li><b>Havada kalan başlık:</b> Beyaz boşluğun ortasında tek başına duran, altı üstü boş başlıklar yasaktır.</li>
+          <li><b>Yapay harf genişletme (scaleX):</b> BÜLTEN yazısını yapay olarak yaymayın; doğal Poppins kullanın.</li>
+          <li><b>Ay çubuğunda okların etrafına kutu/çerçeve koymak:</b> Oklar sade ve çerçevesiz olmalıdır.</li>
+          <li><b>Yüksek boşluklu banner:</b> 100px üstü devasa hantal bannerlar kullanmayın.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ASLA: Görsel Karşılaştırma -->
+    <div class="never-banner">
+      <b>KRİTİK STANDART · Havada Kalan Başlık ve Boşluk Yasağı</b>
+      <p>Bölüm başlıkları beyaz zeminde tek başına bırakılamaz; tam genişlikte bant içerisine alınır. Haber kartlarında ise içerik metni başlığın hemen yanından başlar.</p>
+      <div class="never-demo">
+        <div class="never-col no">
+          <span>YANLIŞ (Havada Kalan Başlık & Boşluk)</span>
+          <div class="mock-strip bad">
+            YAKLAŞAN ETKİNLİKLER
+            <div class="mock-content" style="width:60%;margin:10px auto 0"></div>
+          </div>
+        </div>
+        <div class="never-col yes">
+          <span>DOĞRU (Kompakt Tam Genişlikte Bant)</span>
+          <div class="mock-strip good">
+            YAKLAŞAN ETKİNLİKLER
+          </div>
+          <div class="mock-strip" style="border-top:0">
+            <div class="mock-content" style="width:90%"></div>
+            <div class="mock-content" style="width:75%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Erişilebilirlik ve CSS Değişkenleri -->
+    <div class="grid g2">
+      <div class="card-box">
+        <h3>Erişilebilirlik (WCAG 2.2) Standartları</h3>
+        <ul class="rule-list" style="margin-top:4px">
+          <li>Metin kontrastı en az <b>4.5:1</b> (gri metin #5D6476, lacivert üstü #FFFFFF / #CFE3F7).</li>
+          <li>Lacivert zeminde kırmızı yazı <b>kullanılmaz</b> (kontrast 1.9:1 yetersizdir).</li>
+          <li>Minimum okunabilir font boyutu 12 px; mobilde dokunma hedefi min 40 px.</li>
+        </ul>
+      </div>
+
+      <div>
+        <pre>:root {
+  --navy: #0C1B3E;  --blue: #2068B0;  --sky: #4FA6E6;  --red: #A6192E;
+  --band: #081430;  --band-2: #102857;  --tag-event: #0F7A6E;
+  /* Koyu Tema */
+  --page-dark: #050C22; --card-dark: #0F2047; --text-dark: #B6C3DE;
+}
+/* Font: Poppins (400 Gövde, 600 Başlık, 700 Etiket/Banner) */</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 İLKELER -->
+  <section id="ilke">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">08</span>Tasarım İlkeleri & Yol Haritası</div>
+      <span style="font-size:11px;color:var(--mute)">KUIS AI materyallerinin ortak tasarım dili</span>
+    </div>
+    <div class="grid g3">
+      <div class="card-box">
+        <h3>1 · Sadelik = Düzen</h3>
+        <p style="font-size:11.5px;color:var(--text)">Sadelik boş alanla değil düzenle sağlanır. 920 px tek merkezî ızgara, 18 px iç kenar, 16 px aralık kullanılır.</p>
+      </div>
+      <div class="card-box">
+        <h3>2 · Üç Renk Kuralı</h3>
+        <p style="font-size:11.5px;color:var(--text)">Lacivert zemin, KUIS mavisi bilgi/yönlendirme, Koç kırmızısı eylem ve aktif durum için kullanılır.</p>
+      </div>
+      <div class="card-box">
+        <h3>3 · Tek Font, Net Ağırlık</h3>
+        <p style="font-size:11.5px;color:var(--text)">Yalnızca doğal Poppins: 700 etiket/banner, 600 başlık, 500 vurgu, 400 metin. Yapay font genişletme yok.</p>
+      </div>
+      <div class="card-box">
+        <h3>4 · İçerik Ölçüleri</h3>
+        <p style="font-size:11.5px;color:var(--text)">Başlık en fazla 2 satır (~70 karakter), özet en fazla 2 cümle (~180 karakter), kartta tek buton.</p>
+      </div>
+      <div class="card-box">
+        <h3>5 · Görsel Oranları</h3>
+        <p style="font-size:11.5px;color:var(--text)">Kapak 12:5, yan kart 16:9, çift kart 2:1. Minimum 1600 px genişlik, daima haberle birebir ilgili görsel.</p>
+      </div>
+      <div class="card-box">
+        <h3>6 · Mobil & Çift Dil</h3>
+        <p style="font-size:11.5px;color:var(--text)">760 px altında tek sütun, 60 px banner. Üstteki TR/EN sekmesiyle sayfa anında İngilizceye geçer (<code>?lang=en</code>).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 STANDART -->
+  <section id="standart">
+    <div class="sec-head">
+      <div class="sec-title"><span class="n">09</span>Bülten İçerik Standardı</div>
+      <span style="font-size:11px;color:var(--mute)">Akademik bülten standartları ve yayın kuralları</span>
+    </div>
+    <div class="grid g3">
+      <div class="card-box">
+        <h3>İçerik Sıralaması</h3>
+        <ul class="rule-list">
+          <li>Üst bilgi: Logo, BÜLTEN, ay ve sayı numarası.</li>
+          <li>Kapak fotoğrafı + bir cümlelik özet.</li>
+          <li>Bu ay: Önce manşet, sonra araştırma haberleri.</li>
+          <li>Yaklaşan KUIS AI Talks seminerleri.</li>
+          <li>Açık pozisyonlar ve fırsat duyuruları.</li>
+          <li>Footer: Misyon, sosyal medya, arşiv, abonelikten çık.</li>
+        </ul>
+      </div>
+
+      <div class="card-box">
+        <h3>Haber Kartı Kuralları</h3>
+        <ul class="rule-list">
+          <li>Kategori (Haber / Yayın / Etkinlik), başlık ≤ 70 karakter.</li>
+          <li>Başlığın hemen yanından başlayan 1–3 cümlelik özet.</li>
+          <li>Tek eylem butonu: "Devamı", "Makale" veya "Kayıt".</li>
+          <li>Görsel haberle birebir ilişkili olmalıdır (makale şekli, dergi kapağı).</li>
+          <li>Etkinlikte tarih, konuşmacı, kurum, saat ve salon bilgisi.</li>
+        </ul>
+      </div>
+
+      <div class="card-box">
+        <h3>E-posta Sürümü Standardı</h3>
+        <ul class="rule-list">
+          <li>600 px genişlik, tablo tabanlı, inline stilli, JavaScript'siz.</li>
+          <li>Konu satırı ≈ 60 karakter; önizleme = sayının özeti.</li>
+          <li>Poppins + Arial yedek yazı tipi; gövde ≥ 13 px.</li>
+          <li>Üstte "Tarayıcıda görüntüle", altta "Abonelikten çık".</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="foot">
+    <div class="logos">
+      <img src="assets/ku-logo-max.png" alt="Koç Üniversitesi">
+      <span class="rule"></span>
+      <img src="assets/kuis-hd-neg.png" alt="KUIS AI">
+    </div>
+    <span>KUIS AI Marka Kiti & Tasarım Rehberi · v1.3</span>
+  </footer>
+
+</div>
+</body>
+</html>
