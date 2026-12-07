@@ -277,7 +277,6 @@
   let openAddons = {};         // per-card toggled addon chips: { quote, cite, link, btn, meta, urlInput }
   let imgWarnings = {};        // { cover: '...', [cardId]: '...' } quiet low-res notices
   let showCoverUrlInput = false;
-  let previewTheme = state.defaultTheme === 'dark' ? 'dark' : 'light';
   let previewDevice = 'desktop';
   let previewDetailSlug = null;
 
@@ -430,7 +429,7 @@
   const frameOpenDetail = new WeakMap();
   let lastSyncedDetailSlug = null;
 
-  // Önizleme içinde kullanıcı doğrudan bir haber sayfasına tıkladıysa bunu takip et
+  // Önizleme içinde kullanıcı doğrudan bir haber sayfasına tıkladıysa veya "Bültene dön" dediyse senkronize et
   window.addEventListener('message', ev => {
     if (!ev.data || ev.data.type !== 'kuis-preview-state') return;
     ['preview-frame-desktop', 'preview-frame-mobile'].forEach(id => {
@@ -439,6 +438,13 @@
         frameOpenDetail.set(fr, ev.data.detailId || null);
       }
     });
+    if (ev.data.fromUser && !ev.data.detailId) {
+      previewDetailSlug = null;
+      if (cardSubTab === 'page') {
+        cardSubTab = 'card';
+        renderCardsPanel();
+      }
+    }
   });
 
   // Sıfır yenileme / sıfır kaydırma atlaması: ilk yüklemeden sonra postMessage ile yerinde DOM güncellenir (file:// + https:// uyumlu)
@@ -468,7 +474,7 @@
           type: 'kuis-live-patch',
           wrapHtml: nextWrap.innerHTML,
           sync: {
-            dark: previewTheme === 'dark',
+            dark: false,
             titleRight: state.titlePosition === 'right',
             lang,
             detailId: targetDetail || null,
@@ -483,9 +489,7 @@
 
     // 2. İlk yükleme (her frame için yalnızca 1 kez çalışır)
     let hash = '';
-    if (previewTheme === 'dark' && liveDetailSlug) hash = `#dark/oku=${liveDetailSlug}`;
-    else if (previewTheme === 'dark') hash = '#dark';
-    else if (liveDetailSlug) hash = `#oku=${liveDetailSlug}`;
+    if (liveDetailSlug) hash = `#oku=${liveDetailSlug}`;
     else if (opts.scrollToAnchor) hash = `#${opts.scrollToAnchor}`;
     lastSyncedDetailSlug = liveDetailSlug;
 
@@ -1365,21 +1369,12 @@
 
     host.innerHTML = `
       <div class="stack">
-        <div class="row cols-2">
-          <div class="field">
-            <span class="lbl">Varsayılan Tema</span>
-            <select id="f-defaultTheme">
-              <option value="light"${state.defaultTheme !== 'dark' ? ' selected' : ''}>Açık Tema</option>
-              <option value="dark"${state.defaultTheme === 'dark' ? ' selected' : ''}>Koyu Tema (#dark)</option>
-            </select>
-          </div>
-          <div class="field">
-            <span class="lbl">Bülten Başlığı Hizası</span>
-            <select id="f-titlePos">
-              <option value="left"${state.titlePosition !== 'right' ? ' selected' : ''}>Solda</option>
-              <option value="right"${state.titlePosition === 'right' ? ' selected' : ''}>Sağda</option>
-            </select>
-          </div>
+        <div class="field">
+          <span class="lbl">Bülten Başlığı Hizası</span>
+          <select id="f-titlePos">
+            <option value="left"${state.titlePosition !== 'right' ? ' selected' : ''}>Solda</option>
+            <option value="right"${state.titlePosition === 'right' ? ' selected' : ''}>Sağda</option>
+          </select>
         </div>
 
         <div class="field">
@@ -1427,12 +1422,6 @@
       </div>
     `;
 
-    document.getElementById('f-defaultTheme')?.addEventListener('change', e => {
-      state.defaultTheme = e.target.value;
-      previewTheme = state.defaultTheme;
-      syncToolbarUI();
-      onDataChanged(false);
-    });
     document.getElementById('f-titlePos')?.addEventListener('change', e => { state.titlePosition = e.target.value; onDataChanged(false); });
 
     host.querySelectorAll('[data-stoggle]').forEach(chk => {
@@ -1488,8 +1477,6 @@
       b.classList.toggle('active', b.getAttribute('data-glang') === lang));
     document.querySelectorAll('#preview-device-seg button').forEach(b =>
       b.classList.toggle('active', b.getAttribute('data-device') === previewDevice));
-    document.querySelectorAll('#preview-theme-seg button').forEach(b =>
-      b.classList.toggle('active', b.getAttribute('data-theme') === previewTheme));
 
     const isMob = previewDevice === 'mobile' && window.innerWidth > 860;
     const deskShell = document.getElementById('desktop-shell');
@@ -1529,14 +1516,6 @@
     });
   });
 
-  document.querySelectorAll('#preview-theme-seg button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      previewTheme = btn.getAttribute('data-theme');
-      syncToolbarUI();
-      schedulePreview(true);
-    });
-  });
-
   // File dropdown menu
   const fileMenuBtn = document.getElementById('btn-file-menu');
   const fileDropdown = document.getElementById('file-dropdown');
@@ -1563,6 +1542,7 @@
   }
 
   document.getElementById('btn-export-html')?.addEventListener('click', () => {
+    state.defaultTheme = 'light';
     const eksikEn = (window.KUISGenerator.findMissingEn || (() => []))(state);
     if (eksikEn.length) {
       const liste = eksikEn.slice(0, 12).map(x => '• ' + x).join('\n') + (eksikEn.length > 12 ? `\n… ve ${eksikEn.length - 12} alan daha` : '');
@@ -1584,12 +1564,8 @@
   document.getElementById('btn-open-tab')?.addEventListener('click', () => {
     const html = generateNewsletterHTML(state, A, { previewLang: lang });
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    const qs = ''; // blob: adreslerine ?lang=en eklenemez
-    let hash = '';
-    if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
-    else if (previewTheme === 'dark') hash = '#dark';
-    else if (previewDetailSlug) hash = `#oku=${previewDetailSlug}`;
-    window.open(url + qs + hash, '_blank');
+    const hash = previewDetailSlug ? `#oku=${previewDetailSlug}` : '';
+    window.open(url + hash, '_blank');
   });
 
   document.getElementById('btn-reset')?.addEventListener('click', () => {

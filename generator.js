@@ -1110,7 +1110,7 @@ ${detailArticlesHtml}
       }
       if (!keepScroll) window.scrollTo(0, 0);
       if (window.parent !== window) {
-        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: activeDetailId }, '*'); } catch (e) {}
+        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: activeDetailId, fromUser: Boolean(pushHistory) }, '*'); } catch (e) {}
       }
     }
 
@@ -1126,7 +1126,7 @@ ${detailArticlesHtml}
         try { history.pushState({ detailId: null }, '', location.pathname + location.search + (nextHash || '')); } catch (e) {}
       }
       if (window.parent !== window) {
-        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: null }, '*'); } catch (e) {}
+        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: null, fromUser: Boolean(pushHistory) }, '*'); } catch (e) {}
       }
       if (keepScroll) return;
       if (wasDetail) {
