@@ -303,10 +303,10 @@
   }
 
   let previewTimer = null;
-  function schedulePreview(immediate) {
+  function schedulePreview(immediate, navOpts) {
     clearTimeout(previewTimer);
-    if (immediate) updatePreview();
-    else previewTimer = setTimeout(updatePreview, 150);
+    if (immediate) updatePreview(navOpts);
+    else previewTimer = setTimeout(() => updatePreview(navOpts), 120);
   }
 
   function escAttr(v) {
@@ -425,36 +425,82 @@
     if (st) new ResizeObserver(fitPhoneToStage).observe(st);
   }
 
-  let currentBlobUrl = null;
-  function updatePreview() {
+  const loadedBlobUrls = new WeakMap();
+  const frameReady = new WeakSet();
+  const frameOpenDetail = new WeakMap();
+  let lastSyncedDetailSlug = null;
+
+  // Önizleme içinde kullanıcı doğrudan bir haber sayfasına tıkladıysa bunu takip et
+  window.addEventListener('message', ev => {
+    if (!ev.data || ev.data.type !== 'kuis-preview-state') return;
+    ['preview-frame-desktop', 'preview-frame-mobile'].forEach(id => {
+      const fr = document.getElementById(id);
+      if (fr && fr.contentWindow === ev.source) {
+        frameOpenDetail.set(fr, ev.data.detailId || null);
+      }
+    });
+  });
+
+  // Sıfır yenileme / sıfır kaydırma atlaması: ilk yüklemeden sonra postMessage ile yerinde DOM güncellenir (file:// + https:// uyumlu)
+  function updatePreview(navOpts) {
+    const opts = navOpts || {};
     const html = generateNewsletterHTML(state, A, { previewLang: lang });
-    const qs = ''; // blob: adreslerine ?lang=en eklenemez; dil previewLang ile HTML'in içine verilir
+    const useMobFrame = previewDevice === 'mobile' && window.innerWidth > 860;
+    const frame = document.getElementById(useMobFrame ? 'preview-frame-mobile' : 'preview-frame-desktop');
+    if (!frame) return;
+
+    const activePageCard = (activeTab === 'cards' && activeCardId && cardSubTab === 'page')
+      ? state.cards.find(x => x.id === activeCardId && x.actionMode !== 'link')
+      : null;
+    const liveDetailSlug = activePageCard ? computeCardSlugById(activePageCard.id) : previewDetailSlug;
+
+    // 1. Iframe zaten yüklüyse, sayfayı yeniden yüklemeden postMessage ile yerinde güncelle
+    if (frameReady.has(frame) && frame.contentWindow) {
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const nextWrap = parsed.querySelector('.wrap');
+      if (nextWrap) {
+        const openInFrame = frameOpenDetail.get(frame) || null;
+        const targetDetail = liveDetailSlug || (opts.forceHome ? null : openInFrame);
+        const switchedDetail = targetDetail !== lastSyncedDetailSlug;
+        lastSyncedDetailSlug = targetDetail;
+
+        frame.contentWindow.postMessage({
+          type: 'kuis-live-patch',
+          wrapHtml: nextWrap.innerHTML,
+          sync: {
+            dark: previewTheme === 'dark',
+            titleRight: state.titlePosition === 'right',
+            lang,
+            detailId: targetDetail || null,
+            forceHome: !targetDetail,
+            anchorId: opts.scrollToAnchor || null,
+            keepScroll: !switchedDetail && !opts.scrollToAnchor
+          }
+        }, '*');
+        return;
+      }
+    }
+
+    // 2. İlk yükleme (her frame için yalnızca 1 kez çalışır)
     let hash = '';
-    if (previewTheme === 'dark' && previewDetailSlug) hash = `#dark/oku=${previewDetailSlug}`;
+    if (previewTheme === 'dark' && liveDetailSlug) hash = `#dark/oku=${liveDetailSlug}`;
     else if (previewTheme === 'dark') hash = '#dark';
-    else if (previewDetailSlug) hash = `#oku=${previewDetailSlug}`;
-    else if (activeTab === 'cards' && activeCardId) {
-      const slug = computeCardSlugById(activeCardId);
-      if (slug) hash = `#${slug}`;
-    }
+    else if (liveDetailSlug) hash = `#oku=${liveDetailSlug}`;
+    else if (opts.scrollToAnchor) hash = `#${opts.scrollToAnchor}`;
+    lastSyncedDetailSlug = liveDetailSlug;
 
-    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
-    currentBlobUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    const targetUrl = currentBlobUrl + qs + hash;
-
-    const deskFrame = document.getElementById('preview-frame-desktop');
-    const mobFrame = document.getElementById('preview-frame-mobile');
-    if (previewDevice === 'mobile' && window.innerWidth > 860) {
-      if (mobFrame) mobFrame.src = targetUrl;
-    } else {
-      if (deskFrame) deskFrame.src = targetUrl;
-    }
+    const oldUrl = loadedBlobUrls.get(frame);
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    const newUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    loadedBlobUrls.set(frame, newUrl);
+    frame.onload = () => { frameReady.add(frame); };
+    frame.src = newUrl + hash;
   }
 
-  function onDataChanged(reRender) {
+  function onDataChanged(reRender, navOpts) {
     scheduleSave();
     if (reRender) renderAllPanels();
-    schedulePreview(Boolean(reRender));
+    schedulePreview(Boolean(reRender), navOpts);
   }
 
   // ---------------- TAB 1: KAPAK (SAYI & KAPAK) ----------------
@@ -690,7 +736,7 @@
           previewDetailSlug = null;
           renderCardsPanel();
           document.getElementById('editor-scroll')?.scrollTo(0, 0);
-          schedulePreview(true);
+          schedulePreview(true, { forceHome: true, scrollToAnchor: computeCardSlugById(activeCardId) });
         });
       });
 
@@ -753,8 +799,9 @@
           externalBtnEn: 'Open External Link →'
         });
         activeCardId = id;
+        cardSubTab = 'card';
         previewDetailSlug = null;
-        onDataChanged(true);
+        onDataChanged(true, { forceHome: true, scrollToAnchor: computeCardSlugById(id) });
       });
       return;
     }
@@ -954,30 +1001,33 @@
       cardSubTab = 'card';
       previewDetailSlug = null;
       renderCardsPanel();
-      schedulePreview(true);
+      schedulePreview(true, { forceHome: true });
     });
     document.getElementById('btn-prev-card')?.addEventListener('click', () => {
       if (editingCardIdx > 0) {
         activeCardId = state.cards[editingCardIdx - 1].id;
-        previewDetailSlug = (cardSubTab === 'page' && state.cards[editingCardIdx - 1].actionMode !== 'link') ? computeCardSlugById(activeCardId) : null;
+        const isPage = cardSubTab === 'page' && state.cards[editingCardIdx - 1].actionMode !== 'link';
+        previewDetailSlug = isPage ? computeCardSlugById(activeCardId) : null;
         renderCardsPanel();
-        schedulePreview(true);
+        schedulePreview(true, isPage ? {} : { forceHome: true, scrollToAnchor: computeCardSlugById(activeCardId) });
       }
     });
     document.getElementById('btn-next-card')?.addEventListener('click', () => {
       if (editingCardIdx < state.cards.length - 1) {
         activeCardId = state.cards[editingCardIdx + 1].id;
-        previewDetailSlug = (cardSubTab === 'page' && state.cards[editingCardIdx + 1].actionMode !== 'link') ? computeCardSlugById(activeCardId) : null;
+        const isPage = cardSubTab === 'page' && state.cards[editingCardIdx + 1].actionMode !== 'link';
+        previewDetailSlug = isPage ? computeCardSlugById(activeCardId) : null;
         renderCardsPanel();
-        schedulePreview(true);
+        schedulePreview(true, isPage ? {} : { forceHome: true, scrollToAnchor: computeCardSlugById(activeCardId) });
       }
     });
 
     const switchCardSubTab = nextTab => {
       cardSubTab = nextTab;
-      previewDetailSlug = (nextTab === 'page' && c.actionMode !== 'link') ? slug : null;
+      const isPage = nextTab === 'page' && c.actionMode !== 'link';
+      previewDetailSlug = isPage ? slug : null;
       renderCardsPanel();
-      schedulePreview(true);
+      schedulePreview(true, isPage ? {} : { forceHome: true, scrollToAnchor: slug });
     };
     host.querySelectorAll('[data-subtab]').forEach(b => {
       b.addEventListener('click', () => switchCardSubTab(b.getAttribute('data-subtab')));
@@ -1413,7 +1463,7 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.getAttribute('data-panel') === activeTab));
       if (activeTab !== 'cards' && previewDetailSlug) {
         previewDetailSlug = null;
-        schedulePreview(true);
+        schedulePreview(true, { forceHome: true });
       } else if (activeTab === 'cards' && activeCardId && cardSubTab === 'page') {
         const card = state.cards.find(x => x.id === activeCardId);
         if (card && card.actionMode !== 'link') {

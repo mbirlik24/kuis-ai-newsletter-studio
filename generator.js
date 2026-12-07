@@ -1062,10 +1062,11 @@ ${detailArticlesHtml}
   (function () {
     var TITLE_TR = ${JSON.stringify(pageTitleTr)};
     var TITLE_EN = ${JSON.stringify(pageTitleEn)};
-    var homeView = document.getElementById('newsletter-home-view');
-    var detailPages = Array.prototype.slice.call(document.querySelectorAll('.detail-page'));
     var savedHomeScroll = 0;
     var activeDetailId = null;
+
+    function getHomeView() { return document.getElementById('newsletter-home-view'); }
+    function getDetailPages() { return Array.prototype.slice.call(document.querySelectorAll('.detail-page')); }
 
     function isDarkHash(h) {
       return h === '#dark' || h.indexOf('#dark/') === 0;
@@ -1092,7 +1093,9 @@ ${detailArticlesHtml}
       });
     }
 
-    function showDetail(id, pushHistory) {
+    function showDetail(id, pushHistory, keepScroll) {
+      var detailPages = getDetailPages();
+      var homeView = getHomeView();
       var target = detailPages.find(function (el) { return el.getAttribute('data-detail-id') === id; });
       if (!target) { showHome(null, false); return; }
       ensureDetailImages(target);
@@ -1103,10 +1106,15 @@ ${detailArticlesHtml}
       if (pushHistory) {
         try { history.pushState({ detailId: id }, '', location.pathname + location.search + buildHash(id)); } catch (e) { location.hash = buildHash(id); }
       }
-      window.scrollTo(0, 0);
+      if (!keepScroll) window.scrollTo(0, 0);
+      if (window.parent !== window) {
+        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: activeDetailId }, '*'); } catch (e) {}
+      }
     }
 
-    function showHome(anchorId, pushHistory) {
+    function showHome(anchorId, pushHistory, keepScroll) {
+      var detailPages = getDetailPages();
+      var homeView = getHomeView();
       var wasDetail = Boolean(activeDetailId);
       activeDetailId = null;
       detailPages.forEach(function (el) { el.hidden = true; });
@@ -1115,6 +1123,10 @@ ${detailArticlesHtml}
         var nextHash = buildHash(null);
         try { history.pushState({ detailId: null }, '', location.pathname + location.search + (nextHash || '')); } catch (e) {}
       }
+      if (window.parent !== window) {
+        try { window.parent.postMessage({ type: 'kuis-preview-state', detailId: null }, '*'); } catch (e) {}
+      }
+      if (keepScroll) return;
       if (wasDetail) {
         window.scrollTo(0, savedHomeScroll || 0);
       } else if (anchorId) {
@@ -1123,8 +1135,26 @@ ${detailArticlesHtml}
       }
     }
 
-    // Detay açma / kapatma tıklamaları
+    // Delegated click handlers (in-place canlı önizleme güncellemelerinde de bozulmaz)
     document.addEventListener('click', function (e) {
+      var langBtn = e.target.closest('.tabs a.lang');
+      if (langBtn) {
+        e.preventDefault();
+        var nextLang = langBtn.getAttribute('data-lang') === 'en' ? 'en' : 'tr';
+        applyLang(nextLang);
+        try {
+          var u = new URL(location.href);
+          u.searchParams.set('lang', nextLang);
+          if (document.documentElement.classList.contains('title-right')) u.searchParams.set('baslik', 'sag');
+          else u.searchParams.delete('baslik');
+          history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        } catch (err) {}
+        return;
+      }
+      if (e.target.closest('.mast-title')) {
+        document.documentElement.classList.toggle('title-right');
+        return;
+      }
       var openBtn = e.target.closest('[data-open-detail]');
       if (openBtn) {
         e.preventDefault();
@@ -1151,14 +1181,6 @@ ${detailArticlesHtml}
       if (e.key === 'Escape' && activeDetailId) showHome(null, true);
     });
 
-    // BÜLTEN başlığına tıklayınca sol/sağ yerleşim değişir
-    var mastTitle = document.querySelector('.mast-title');
-    if (mastTitle) {
-      mastTitle.addEventListener('click', function () {
-        document.documentElement.classList.toggle('title-right');
-      });
-    }
-
     // Dil geçişi (TR / EN anında geçiş + URL güncelleme)
     function applyLang(lang) {
       var isEn = lang === 'en';
@@ -1179,20 +1201,28 @@ ${detailArticlesHtml}
     var initLang = document.documentElement.classList.contains('en') ? 'en' : 'tr';
     applyLang(initLang);
 
-    document.querySelectorAll('.tabs a.lang').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        e.preventDefault();
-        var nextLang = a.getAttribute('data-lang') === 'en' ? 'en' : 'tr';
-        applyLang(nextLang);
-        try {
-          var u = new URL(location.href);
-          u.searchParams.set('lang', nextLang);
-          if (document.documentElement.classList.contains('title-right')) u.searchParams.set('baslik', 'sag');
-          else u.searchParams.delete('baslik');
-          history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-        } catch (err) {}
+    // Stüdyo içi canlı yama API'si (file:// ve https:// dahil her ortamda postMessage ile sıfır yenileme)
+    window.__kuisSyncView = function (opts) {
+      var o = opts || {};
+      if (typeof o.dark === 'boolean') document.documentElement.classList.toggle('light', !o.dark);
+      if (typeof o.titleRight === 'boolean') document.documentElement.classList.toggle('title-right', o.titleRight);
+      if (o.lang) applyLang(o.lang);
+      if (o.detailId) showDetail(o.detailId, false, Boolean(o.keepScroll));
+      else if (o.forceHome) showHome(o.anchorId || null, false, Boolean(o.keepScroll));
+      else if (activeDetailId) showDetail(activeDetailId, false, true);
+    };
+
+    if (window.parent !== window) {
+      window.addEventListener('message', function (ev) {
+        var d = ev.data;
+        if (!d || d.type !== 'kuis-live-patch') return;
+        var prevY = window.scrollY || window.pageYOffset || 0;
+        var wrap = document.querySelector('.wrap');
+        if (wrap && typeof d.wrapHtml === 'string') wrap.innerHTML = d.wrapHtml;
+        window.__kuisSyncView(d.sync || {});
+        if (d.sync && d.sync.keepScroll) window.scrollTo(0, prevY);
       });
-    });
+    }
 
     // Tarayıcı Geri/İleri & direkt URL (#oku=... veya #dark) yönetimi
     function syncFromLocation() {
