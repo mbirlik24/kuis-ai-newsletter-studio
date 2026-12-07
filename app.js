@@ -816,12 +816,12 @@
     const isDetail = c.actionMode !== 'link';
     const slug = computeCardSlugById(c.id);
 
-    const showQuote = Boolean(addons.quote || c.quoteTr || c.quoteEn);
-    const showCite = Boolean(addons.cite || c.citationTr || c.citationVenueTr);
-    const showExtLink = Boolean(addons.link || (isDetail && c.buttonUrl));
-    const showBtnText = Boolean(addons.btn || (c.buttonTr && c.buttonTr !== 'Devamı →'));
-    const showMeta = Boolean(addons.meta || c.authorMetaTr || c.credit);
-    const showDetailImg = Boolean(addons.detailImg || c.detailImage);
+    const showQuote = addons.quote !== undefined ? addons.quote : Boolean(c.quoteTr || c.quoteEn);
+    const showCite = addons.cite !== undefined ? addons.cite : Boolean(c.citationTr || c.citationVenueTr);
+    const showExtLink = addons.link !== undefined ? addons.link : Boolean(isDetail && c.buttonUrl);
+    const showBtnText = addons.btn !== undefined ? addons.btn : Boolean(c.buttonTr && c.buttonTr !== 'Devamı →');
+    const showMeta = addons.meta !== undefined ? addons.meta : Boolean(c.authorMetaTr || c.credit);
+    const showDetailImg = addons.detailImg !== undefined ? addons.detailImg : Boolean(c.detailImage);
 
     const colors = [
       { id: 'red', hex: '#a6192e', title: 'Koç Kırmızısı' },
@@ -1096,8 +1096,12 @@
     host.querySelectorAll('[data-amode]').forEach(b => {
       b.addEventListener('click', () => {
         c.actionMode = b.getAttribute('data-amode');
-        if (c.actionMode === 'link') previewDetailSlug = null;
-        onDataChanged(true);
+        if (c.actionMode === 'link') {
+          previewDetailSlug = null;
+          onDataChanged(true, { forceHome: true });
+        } else {
+          onDataChanged(true);
+        }
       });
     });
 
@@ -1125,11 +1129,12 @@
     document.getElementById('btn-ins-ul')?.addEventListener('click', () => insertAtProse('- Birinci madde\n- İkinci madde'));
     document.getElementById('btn-ins-link')?.addEventListener('click', () => insertAtProse('[Bağlantı Metni](https://ai.ku.edu.tr)'));
 
-    // Addon chips
+    // Addon chips (açıkken tıklayınca kesin kapanır, kapalıyken açılır)
+    const curChipOpen = { quote: showQuote, cite: showCite, link: showExtLink, btn: showBtnText, meta: showMeta, detailImg: showDetailImg };
     host.querySelectorAll('[data-chip]').forEach(btn => {
       btn.addEventListener('click', () => {
         const k = btn.getAttribute('data-chip');
-        addons[k] = !addons[k];
+        addons[k] = !curChipOpen[k];
         renderCardsPanel();
       });
     });
@@ -1450,7 +1455,10 @@
       activeTab = btn.getAttribute('data-tab');
       document.querySelectorAll('#editor-tabs .nav-tab').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.getAttribute('data-panel') === activeTab));
-      if (activeTab !== 'cards' && previewDetailSlug) {
+      if (activeTab === 'issue' || activeTab === 'events') {
+        previewDetailSlug = null;
+        schedulePreview(true, { forceHome: true, scrollToAnchor: activeTab === 'events' ? 'etkinlikler' : null });
+      } else if (activeTab !== 'cards' && previewDetailSlug) {
         previewDetailSlug = null;
         schedulePreview(true, { forceHome: true });
       } else if (activeTab === 'cards' && activeCardId && cardSubTab === 'page') {
@@ -1564,7 +1572,10 @@
   document.getElementById('btn-open-tab')?.addEventListener('click', () => {
     const html = generateNewsletterHTML(state, A, { previewLang: lang });
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-    const hash = previewDetailSlug ? `#oku=${previewDetailSlug}` : '';
+    const useMobFrame = previewDevice === 'mobile' && window.innerWidth > 860;
+    const activeFrame = document.getElementById(useMobFrame ? 'preview-frame-mobile' : 'preview-frame-desktop');
+    const openSlug = previewDetailSlug || (activeFrame && frameOpenDetail.get(activeFrame)) || null;
+    const hash = openSlug ? `#oku=${openSlug}` : '';
     window.open(url + hash, '_blank');
   });
 
@@ -1572,9 +1583,10 @@
     if (!confirm('Örnek KUIS AI Bülten şablonuna sıfırlamak istiyor musunuz?')) return;
     state = createDefaultState();
     activeCardId = null;
+    cardSubTab = 'card';
     activeEventId = null;
     previewDetailSlug = null;
-    onDataChanged(true);
+    onDataChanged(true, { forceHome: true });
   });
 
   const importInput = document.getElementById('import-file-input');
@@ -1615,9 +1627,10 @@
         state = parsed;
       }
       activeCardId = null;
+      cardSubTab = 'card';
       activeEventId = null;
       previewDetailSlug = null;
-      onDataChanged(true);
+      onDataChanged(true, { forceHome: true });
     } catch (err) {
       alert('Dosya okunurken hata oluştu: ' + err.message);
     }
