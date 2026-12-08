@@ -986,6 +986,7 @@ details.quiet .quiet-body {
   align-items: center;
   gap: 4px;
 }
+.ql-expand-btn svg { width: 13px; height: 13px; float: none !important; }
 .ql-expand-btn:hover { background: var(--blue) !important; color: #fff !important; }
 .ql-expand-btn.active { background: var(--navy) !important; color: #fff !important; }
 

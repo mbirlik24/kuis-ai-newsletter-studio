@@ -1320,16 +1320,18 @@
         Object.entries(tips).forEach(([sel, title]) => {
           toolbarEl.querySelector(sel)?.setAttribute('title', title);
         });
+        const ICO_EXPAND = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>';
+        const ICO_COLLAPSE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>';
         const expandBtn = document.createElement('button');
         expandBtn.type = 'button';
         expandBtn.className = 'ql-expand-btn';
         expandBtn.id = 'btn-ed-expand';
         expandBtn.title = 'Geniş Odak Yazım Ekranı (Esc ile çık)';
-        expandBtn.innerHTML = '⤢<span>Genişlet</span>';
+        expandBtn.innerHTML = `${ICO_EXPAND}<span>Genişlet</span>`;
         expandBtn.addEventListener('click', () => {
           const expanded = shellEl?.classList.toggle('is-expanded');
           expandBtn.classList.toggle('active', Boolean(expanded));
-          expandBtn.innerHTML = expanded ? '⤡<span>Küçült</span>' : '⤢<span>Genişlet</span>';
+          expandBtn.innerHTML = expanded ? `${ICO_COLLAPSE}<span>Küçült</span>` : `${ICO_EXPAND}<span>Genişlet</span>`;
           quill.focus();
         });
         toolbarEl.appendChild(expandBtn);
@@ -1452,7 +1454,10 @@
         if (e.key === 'Escape' && shellEl?.classList.contains('is-expanded')) {
           shellEl.classList.remove('is-expanded');
           const eb = document.getElementById('btn-ed-expand');
-          if (eb) { eb.classList.remove('active'); eb.innerHTML = '⤢<span>Genişlet</span>'; }
+          if (eb) {
+            eb.classList.remove('active');
+            eb.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg><span>Genişlet</span>';
+          }
         }
       });
 
