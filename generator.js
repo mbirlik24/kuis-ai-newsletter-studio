@@ -180,7 +180,46 @@
     const wCls = ['small', 'medium', 'large', 'full'].includes(imgObj.width) ? `fig-w-${imgObj.width}` : 'fig-w-full';
     const aCls = ['left', 'right', 'center'].includes(imgObj.align) ? `fig-a-${imgObj.align}` : 'fig-a-center';
     const cap = (imgObj.caption || '').trim();
-    return `<figure class="detail-figure ${wCls} ${aCls}"><img data-asset-key="card-inline-${cardIdx}-${imgIdx}" src="${esc(imgObj.src)}" alt="${esc(cap || 'Haber görseli')}">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+    return `<figure class="detail-figure ${wCls} ${aCls}" data-inline-idx="${imgIdx}"><img data-asset-key="card-inline-${cardIdx}-${imgIdx}" src="${esc(imgObj.src)}" alt="${esc(cap || 'Haber görseli')}">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+  }
+
+  // WYSIWYG HTML içeriğini güvenli ve temiz tutar (sadece izinli etiketler + gömülü figürlerin senkronizasyonu)
+  function isRichHtml(text) {
+    return /<(p|h3|ul|ol|blockquote|figure|div|strong|em|br)\b/i.test(String(text || ''));
+  }
+
+  function sanitizeRichHtml(rawHtml, inlineImages, cardIdx) {
+    const imgs = Array.isArray(inlineImages) ? inlineImages : [];
+    const usedImgs = new Set();
+    let html = String(rawHtml || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+    // Editördeki <figure data-inline-idx="N">...</figure> bloklarını güncel boyut/hiza/alt-yazı ile tazele
+    html = html.replace(/<figure\b[^>]*data-inline-idx="(\d+)"[^>]*>[\s\S]*?<\/figure>/gi, (_, idxStr) => {
+      const idx = parseInt(idxStr, 10);
+      if (!imgs[idx] || !imgs[idx].src) return '';
+      usedImgs.add(idx);
+      return renderInlineFigure(imgs[idx], cardIdx, idx);
+    });
+
+    // Link güvenliği: href değerlerini safeUrl'den geçir
+    html = html.replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href, inner) => {
+      const safe = safeUrl(href, '#');
+      const target = /^https?:\/\//i.test(safe) ? ' target="_blank" rel="noopener"' : '';
+      return `<a href="${esc(safe)}"${target}>${inner}</a>`;
+    });
+
+    // Blockquote'a detail-quote sınıfı ekle
+    html = html.replace(/<blockquote(?:\s+[^>]*)?>/gi, '<blockquote class="detail-quote">');
+
+    // Metin içinden yanlışlıkla silinmemiş ama listede kalmış ek görseller varsa en alta ekle
+    const extra = [];
+    imgs.forEach((im, idx) => {
+      if (!usedImgs.has(idx) && im && im.src) extra.push(renderInlineFigure(im, cardIdx, idx));
+    });
+    return (html.trim() + (extra.length ? '\n          ' + extra.join('\n          ') : '')).trim();
   }
 
   function buildImgStyle(pos, fit) {
@@ -198,6 +237,7 @@
   function renderRichBody(rawText, inlineImages, cardIdx) {
     const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
     const imgs = Array.isArray(inlineImages) ? inlineImages : [];
+    if (isRichHtml(text)) return sanitizeRichHtml(text, imgs, cardIdx);
     const usedImgs = new Set();
     if (!text && !imgs.length) return '';
     const blocks = text ? text.split(/\n{2,}/) : [];
@@ -1375,6 +1415,7 @@ ${detailArticlesHtml}
     getMonthMeta,
     slugify,
     safeUrl,
-    findMissingEn
+    findMissingEn,
+    renderRichBody
   };
 })();

@@ -946,9 +946,79 @@ details.quiet .quiet-body {
   gap: 4px;
 }
 .rt-btn:hover { background: #fff; border-color: var(--line); color: var(--blue); }
+.rt-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 .rt-btn.photo { margin-left: auto; background: #edf4fc; color: var(--blue); border-color: #c7dcf5; }
 .rt-btn.photo:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
 .rt-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+
+/* Gerçek Word benzeri görsel WYSIWYG yazım alanı */
+.wysiwyg-editor {
+  min-height: 240px;
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 0 0 7px 7px;
+  background: #fff;
+  padding: 12px 13px;
+  font: 400 13px/1.55 'Poppins', system-ui, sans-serif;
+  color: #2b3040;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.wysiwyg-editor:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(32, 104, 176, .11);
+}
+.wysiwyg-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+.wysiwyg-editor p { margin-bottom: 9px; }
+.wysiwyg-editor p:last-child { margin-bottom: 0; }
+.wysiwyg-editor h3 {
+  font: 600 14.5px/1.3 'Poppins', sans-serif;
+  color: var(--navy);
+  margin: 13px 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--blue);
+}
+.wysiwyg-editor ul, .wysiwyg-editor ol { margin: 6px 0 10px 20px; }
+.wysiwyg-editor li { margin-bottom: 4px; }
+.wysiwyg-editor blockquote {
+  margin: 8px 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--red);
+  background: rgba(166, 25, 46, .04);
+  font-style: italic;
+  color: var(--ink);
+}
+.wysiwyg-editor a { color: var(--blue); text-decoration: underline; }
+.wysiwyg-editor::after { content: ""; display: block; clear: both; }
+.wysiwyg-editor figure.detail-figure {
+  margin: 10px auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--soft);
+  user-select: none;
+}
+.wysiwyg-editor figure.detail-figure img { width: 100%; height: auto; display: block; }
+.wysiwyg-editor figure.detail-figure figcaption {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--mute);
+  border-top: 1px solid var(--line);
+}
+.wysiwyg-editor figure.fig-w-full { width: 100%; }
+.wysiwyg-editor figure.fig-w-large { width: 82%; }
+.wysiwyg-editor figure.fig-w-medium { width: 62%; }
+.wysiwyg-editor figure.fig-w-small { width: 44%; }
+.wysiwyg-editor figure.fig-a-center { margin-left: auto; margin-right: auto; }
+.wysiwyg-editor figure.fig-a-left { float: left; margin: 4px 12px 8px 0; }
+.wysiwyg-editor figure.fig-a-right { float: right; margin: 4px 0 8px 12px; }
+.wysiwyg-editor figure.fig-w-full.fig-a-left,
+.wysiwyg-editor figure.fig-w-full.fig-a-right { float: none; margin: 10px auto; }
 
 .inline-img-item {
   display: grid;

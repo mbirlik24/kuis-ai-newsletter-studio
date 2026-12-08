@@ -1053,7 +1053,7 @@
             <div class="inline-img-thumb"><img src="${escAttr(im.src)}" alt=""></div>
             <div class="inline-img-meta">
               <div class="inline-img-top">
-                <button type="button" class="inline-tag-code" data-reinsert-img="${j + 1}" title="İmleç konumuna ekle">[[GÖRSEL:${j + 1}]]</button>
+                <span class="lbl" style="color:var(--navy)">Fotoğraf ${j + 1}</span>
                 <button type="button" class="link-btn danger" data-del-inline-img="${j}">Sil</button>
               </div>
               <div class="img-frame-bar">
@@ -1075,6 +1075,12 @@
         }).join('')}
       </div>` : '';
 
+    const initialEditorHtml = window.KUISGenerator.renderRichBody(
+      isEn ? (c.fullContentEn || '') : (c.fullContentTr || ''),
+      inlineImgs,
+      editingCardIdx
+    );
+
     const pageViewHtml = !isDetail ? `
       <div class="addon-card" style="padding:14px;gap:10px">
         <div style="font-size:12.5px;color:var(--ink)">Bu kart şu an <b>Direkt Linke Git</b> modunda.</div>
@@ -1084,18 +1090,18 @@
         <div class="field" style="gap:0">
           <span class="lbl" style="margin-bottom:5px">${isEn ? 'Sayfa Metni (EN)' : 'Sayfa Metni'}</span>
           <input type="file" id="fc-inline-img-file" accept="image/*" hidden>
-          <div class="rich-toolbar">
-            <button type="button" class="rt-btn" id="btn-fmt-b" title="Kalın (seçili metni kalın yap)"><b>B</b></button>
-            <button type="button" class="rt-btn" id="btn-fmt-i" title="İtalik (seçili metni eğik yap)"><i>I</i></button>
+          <div class="rich-toolbar" id="fc-toolbar">
+            <button type="button" class="rt-btn" id="btn-fmt-b" title="Kalın (Ctrl+B)"><b>B</b></button>
+            <button type="button" class="rt-btn" id="btn-fmt-i" title="İtalik (Ctrl+I)"><i>I</i></button>
             <span class="rt-sep"></span>
-            <button type="button" class="rt-btn" id="btn-ins-h" title="Alt Başlık">H</button>
+            <button type="button" class="rt-btn" id="btn-ins-h" title="Alt Başlık aç/kapat">Başlık</button>
             <button type="button" class="rt-btn" id="btn-ins-ul" title="Madde Listesi">• Liste</button>
             <button type="button" class="rt-btn" id="btn-ins-ol" title="Numaralı Liste">1. Liste</button>
-            <button type="button" class="rt-btn" id="btn-ins-quote" title="Metin İçi Alıntı">❝</button>
+            <button type="button" class="rt-btn" id="btn-ins-quote" title="Alıntı Kutusu">❝</button>
             <button type="button" class="rt-btn" id="btn-ins-link" title="Bağlantı Ekle">Link</button>
             <button type="button" class="rt-btn photo" id="btn-ins-photo" title="İmlecin olduğu yere fotoğraf ekle">+ Fotoğraf</button>
           </div>
-          <textarea class="tall" style="min-height:230px" id="fc-prose" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" placeholder="Okuyucu '${escAttr((c.buttonTr || 'Devamı').replace(/\s*→\s*$/, ''))}' butonuna tıkladığında açılacak sayfanın tam metnini yazın...">${escAttr(isEn ? c.fullContentEn : c.fullContentTr)}</textarea>
+          <div class="wysiwyg-editor" id="fc-editor" contenteditable="true" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" data-placeholder="Sayfa içeriğini doğrudan buraya yazın — başlık, kalın, liste ve fotoğraflar birebir görünür...">${initialEditorHtml}</div>
         </div>
 
         ${inlineImgsHtml}
@@ -1260,8 +1266,8 @@
       });
     });
 
-    // Text fields
-    host.querySelectorAll('[data-cfield]').forEach(inp => {
+    // Text fields (normal input/textarea)
+    host.querySelectorAll('input[data-cfield], textarea[data-cfield]').forEach(inp => {
       const key = inp.getAttribute('data-cfield');
       inp.addEventListener('input', () => {
         c[key] = inp.value;
@@ -1269,77 +1275,214 @@
       });
     });
 
-    // Word benzeri biçimlendirme & metin içi fotoğraf yardımcıları
-    const syncProseTa = ta => {
-      c[ta.getAttribute('data-cfield')] = ta.value;
-      onDataChanged(false);
-    };
-    const wrapSelection = (before, after, placeholder) => {
-      const ta = document.getElementById('fc-prose');
-      if (!ta) return;
-      const s = ta.selectionStart ?? ta.value.length;
-      const e = ta.selectionEnd ?? s;
-      const sel = ta.value.slice(s, e) || placeholder;
-      ta.setRangeText(before + sel + after, s, e, 'select');
-      ta.focus();
-      syncProseTa(ta);
-    };
-    const formatLines = prefixFn => {
-      const ta = document.getElementById('fc-prose');
-      if (!ta) return;
-      const s = ta.selectionStart ?? ta.value.length;
-      const e = ta.selectionEnd ?? s;
-      const sel = ta.value.slice(s, e);
-      const out = sel
-        ? sel.split('\n').map((l, idx) => prefixFn(l.trim(), idx)).join('\n')
-        : prefixFn('', 0);
-      const pad = s > 0 && !ta.value.slice(0, s).endsWith('\n\n') ? '\n\n' : '';
-      ta.setRangeText(pad + out, s, e, 'end');
-      ta.focus();
-      syncProseTa(ta);
-    };
-    const insertAtProse = snippet => {
-      const ta = document.getElementById('fc-prose');
-      if (!ta) return;
-      const s = ta.selectionStart ?? ta.value.length;
-      const e = ta.selectionEnd ?? s;
-      const pad = s > 0 && !ta.value.slice(0, s).endsWith('\n\n') ? '\n\n' : '';
-      ta.setRangeText(pad + snippet + '\n\n', s, e, 'end');
-      ta.focus();
-      syncProseTa(ta);
-    };
+    // Gerçek Word benzeri WYSIWYG görsel editör (sıfır ##, sıfır **, sıfır kod karmaşası)
+    const editorEl = document.getElementById('fc-editor');
+    if (editorEl) {
+      const proseKey = editorEl.getAttribute('data-cfield');
+      let savedRange = null;
 
-    document.getElementById('btn-fmt-b')?.addEventListener('click', () => wrapSelection('**', '**', 'kalın metin'));
-    document.getElementById('btn-fmt-i')?.addEventListener('click', () => wrapSelection('*', '*', 'italik metin'));
-    document.getElementById('btn-ins-h')?.addEventListener('click', () => formatLines(l => `## ${l || 'Alt Başlık'}`));
-    document.getElementById('btn-ins-ul')?.addEventListener('click', () => formatLines(l => `- ${l || 'Madde'}`));
-    document.getElementById('btn-ins-ol')?.addEventListener('click', () => formatLines((l, i) => `${i + 1}. ${l || 'Adım'}`));
-    document.getElementById('btn-ins-quote')?.addEventListener('click', () => formatLines(l => `> ${l || 'Öne çıkan alıntı cümlesi...'}`));
-    document.getElementById('btn-ins-link')?.addEventListener('click', () => {
-      const ta = document.getElementById('fc-prose');
-      if (!ta) return;
-      const url = prompt('Bağlantı adresini (URL) girin:', 'https://ai.ku.edu.tr');
-      if (!url || !url.trim()) return;
-      const safe = window.KUISGenerator.safeUrl(url, 'https://ai.ku.edu.tr');
-      wrapSelection('[', `](${safe})`, 'Bağlantı metni');
-    });
+      // Editör içindeki figürleri koru (klavyeyle bozulmasın)
+      const lockFigures = () => {
+        editorEl.querySelectorAll('figure.detail-figure').forEach(fig => {
+          fig.setAttribute('contenteditable', 'false');
+        });
+      };
+      lockFigures();
 
-    const inlineImgInp = document.getElementById('fc-inline-img-file');
-    document.getElementById('btn-ins-photo')?.addEventListener('click', () => inlineImgInp?.click());
-    inlineImgInp?.addEventListener('change', async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 180, minWarnWidth: 360 });
-      if (!Array.isArray(c.inlineImages)) c.inlineImages = [];
-      c.inlineImages.push({ id: 'img-' + Date.now(), src: res.dataUrl, width: 'large', align: 'center', caption: '' });
-      const num = c.inlineImages.length;
-      insertAtProse(`[[GÖRSEL:${num}]]`);
-      onDataChanged(true);
-    });
+      // Temiz HTML serileştirici (sadece izinli anlamsal etiketler; figürler base64 kopyalamadan data-inline-idx ile saklanır)
+      function cleanNode(node) {
+        if (node.nodeType === 3) return escAttr(node.nodeValue || '').replace(/&quot;/g, '"');
+        if (node.nodeType !== 1) return '';
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'figure' && node.hasAttribute('data-inline-idx')) {
+          return `<figure data-inline-idx="${escAttr(node.getAttribute('data-inline-idx'))}"></figure>`;
+        }
+        if (tag === 'br') return '<br>';
+        const inner = [...node.childNodes].map(cleanNode).join('');
+        if (tag === 'b' || tag === 'strong') return inner ? `<strong>${inner}</strong>` : '';
+        if (tag === 'i' || tag === 'em') return inner ? `<em>${inner}</em>` : '';
+        if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') return inner.trim() ? `<h3>${inner}</h3>` : '';
+        if (tag === 'blockquote') return inner.trim() ? `<blockquote>${inner}</blockquote>` : '';
+        if (tag === 'ul') return inner.trim() ? `<ul>${inner}</ul>` : '';
+        if (tag === 'ol') return inner.trim() ? `<ol>${inner}</ol>` : '';
+        if (tag === 'li') return `<li>${inner}</li>`;
+        if (tag === 'a') {
+          const href = window.KUISGenerator.safeUrl(node.getAttribute('href') || '', '#');
+          return inner ? `<a href="${escAttr(href)}">${inner}</a>` : '';
+        }
+        if (tag === 'p' || tag === 'div') {
+          const t = inner.trim();
+          if (!t || t === '<br>') return '';
+          if (/^<(h3|ul|ol|blockquote|figure|p)\b/i.test(t)) return t;
+          return `<p>${t}</p>`;
+        }
+        return inner;
+      }
 
-    host.querySelectorAll('[data-reinsert-img]').forEach(btn => {
-      btn.addEventListener('click', () => insertAtProse(`[[GÖRSEL:${btn.getAttribute('data-reinsert-img')}]]`));
-    });
+      function serializeEditor() {
+        const parts = [];
+        let inlineBuf = '';
+        const flushInline = () => {
+          if (inlineBuf.trim()) parts.push(`<p>${inlineBuf.trim()}</p>`);
+          inlineBuf = '';
+        };
+        editorEl.childNodes.forEach(n => {
+          const html = cleanNode(n);
+          if (!html) return;
+          if (/^<(p|h3|ul|ol|blockquote|figure)\b/i.test(html)) {
+            flushInline();
+            parts.push(html);
+          } else {
+            inlineBuf += html;
+          }
+        });
+        flushInline();
+        return parts.join('\n');
+      }
+
+      function syncEditorToState() {
+        c[proseKey] = serializeEditor();
+        onDataChanged(false);
+      }
+
+      function saveSelection() {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editorEl.contains(sel.anchorNode)) {
+          savedRange = sel.getRangeAt(0).cloneRange();
+        }
+      }
+
+      function restoreSelection() {
+        editorEl.focus();
+        if (savedRange) {
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(savedRange);
+        }
+      }
+
+      function findBlockAncestor(node) {
+        let cur = node && node.nodeType === 3 ? node.parentElement : node;
+        while (cur && cur !== editorEl) {
+          if (/^(P|DIV|H1|H2|H3|H4|BLOCKQUOTE)$/.test(cur.tagName)) return cur;
+          cur = cur.parentElement;
+        }
+        return null;
+      }
+
+      function updateToolbarActive() {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !editorEl.contains(sel.anchorNode)) return;
+        const blk = findBlockAncestor(sel.anchorNode);
+        const setOn = (id, on) => document.getElementById(id)?.classList.toggle('active', Boolean(on));
+        try {
+          setOn('btn-fmt-b', document.queryCommandState('bold'));
+          setOn('btn-fmt-i', document.queryCommandState('italic'));
+          setOn('btn-ins-ul', document.queryCommandState('insertUnorderedList'));
+          setOn('btn-ins-ol', document.queryCommandState('insertOrderedList'));
+        } catch (e) {}
+        setOn('btn-ins-h', blk && blk.tagName === 'H3');
+        setOn('btn-ins-quote', blk && blk.tagName === 'BLOCKQUOTE');
+      }
+
+      editorEl.addEventListener('input', () => {
+        saveSelection();
+        updateToolbarActive();
+        syncEditorToState();
+      });
+      editorEl.addEventListener('keyup', () => { saveSelection(); updateToolbarActive(); });
+      editorEl.addEventListener('mouseup', () => { saveSelection(); updateToolbarActive(); });
+
+      // Word / Gmail yapıştırmalarında gereksiz font/renk çöplerini otomatik temizle
+      editorEl.addEventListener('paste', e => {
+        e.preventDefault();
+        const plain = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+        const htmlLines = plain.replace(/\r\n/g, '\n').split(/\n{2,}/).map(p => {
+          const t = escAttr(p.trim()).replace(/\n/g, '<br>');
+          return t ? `<p>${t}</p>` : '';
+        }).filter(Boolean).join('');
+        document.execCommand('insertHTML', false, htmlLines || escAttr(plain));
+        syncEditorToState();
+      });
+
+      // Araç çubuğuna tıklayınca metin seçimi kaybolmasın
+      document.getElementById('fc-toolbar')?.addEventListener('mousedown', e => {
+        if (e.target.closest('button')) e.preventDefault();
+      });
+
+      const runCmd = (cmd, val) => {
+        editorEl.focus();
+        document.execCommand(cmd, false, val ?? null);
+        updateToolbarActive();
+        syncEditorToState();
+      };
+
+      const toggleBlockTag = targetTag => {
+        editorEl.focus();
+        const sel = window.getSelection();
+        const blk = sel && sel.rangeCount ? findBlockAncestor(sel.anchorNode) : null;
+        const nextTag = (blk && blk.tagName === targetTag.toUpperCase()) ? 'P' : targetTag.toUpperCase();
+        document.execCommand('formatBlock', false, nextTag);
+        updateToolbarActive();
+        syncEditorToState();
+      };
+
+      document.getElementById('btn-fmt-b')?.addEventListener('click', () => runCmd('bold'));
+      document.getElementById('btn-fmt-i')?.addEventListener('click', () => runCmd('italic'));
+      document.getElementById('btn-ins-h')?.addEventListener('click', () => toggleBlockTag('h3'));
+      document.getElementById('btn-ins-ul')?.addEventListener('click', () => runCmd('insertUnorderedList'));
+      document.getElementById('btn-ins-ol')?.addEventListener('click', () => runCmd('insertOrderedList'));
+      document.getElementById('btn-ins-quote')?.addEventListener('click', () => toggleBlockTag('blockquote'));
+      document.getElementById('btn-ins-link')?.addEventListener('click', () => {
+        saveSelection();
+        const url = prompt('Bağlantı adresini (URL) girin:', 'https://ai.ku.edu.tr');
+        if (!url || !url.trim()) return;
+        restoreSelection();
+        const safe = window.KUISGenerator.safeUrl(url, 'https://ai.ku.edu.tr');
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) {
+          document.execCommand('insertHTML', false, `<a href="${escAttr(safe)}">Bağlantı metni</a>`);
+        } else {
+          document.execCommand('createLink', false, safe);
+        }
+        syncEditorToState();
+      });
+
+      // Metin içine gerçek fotoğraf ekle (imlecin olduğu yere doğrudan görsel blok konur)
+      const inlineImgInp = document.getElementById('fc-inline-img-file');
+      document.getElementById('btn-ins-photo')?.addEventListener('click', () => {
+        saveSelection();
+        inlineImgInp?.click();
+      });
+      inlineImgInp?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 180, minWarnWidth: 360 });
+        if (!Array.isArray(c.inlineImages)) c.inlineImages = [];
+        const newIdx = c.inlineImages.length;
+        c.inlineImages.push({ id: 'img-' + Date.now(), src: res.dataUrl, width: 'large', align: 'center', caption: '' });
+
+        const fig = document.createElement('figure');
+        fig.className = 'detail-figure fig-w-large fig-a-center';
+        fig.setAttribute('data-inline-idx', String(newIdx));
+        fig.setAttribute('contenteditable', 'false');
+        fig.innerHTML = `<img src="${escAttr(res.dataUrl)}" alt="">`;
+        const afterP = document.createElement('p');
+        afterP.innerHTML = '<br>';
+
+        restoreSelection();
+        const sel = window.getSelection();
+        const blk = sel && sel.rangeCount ? findBlockAncestor(sel.anchorNode) : null;
+        if (blk && blk.parentElement === editorEl) {
+          blk.after(fig, afterP);
+        } else {
+          editorEl.append(fig, afterP);
+        }
+        c[proseKey] = serializeEditor();
+        onDataChanged(true);
+      });
+    }
+
     host.querySelectorAll('[data-ilw]').forEach(btn => {
       btn.addEventListener('click', () => {
         const [jStr, val] = btn.getAttribute('data-ilw').split(':');
@@ -1355,7 +1498,18 @@
     host.querySelectorAll('[data-ilcap]').forEach(inp => {
       const j = +inp.getAttribute('data-ilcap');
       inp.addEventListener('input', () => {
-        if (c.inlineImages?.[j]) { c.inlineImages[j].caption = inp.value; onDataChanged(false); }
+        if (c.inlineImages?.[j]) {
+          c.inlineImages[j].caption = inp.value;
+          const edFig = document.querySelector(`#fc-editor figure[data-inline-idx="${j}"]`);
+          if (edFig) {
+            let fc = edFig.querySelector('figcaption');
+            if (inp.value.trim()) {
+              if (!fc) { fc = document.createElement('figcaption'); edFig.appendChild(fc); }
+              fc.textContent = inp.value;
+            } else if (fc) { fc.remove(); }
+          }
+          onDataChanged(false);
+        }
       });
     });
     host.querySelectorAll('[data-del-inline-img]').forEach(btn => {
@@ -1363,6 +1517,16 @@
         const j = +btn.getAttribute('data-del-inline-img');
         if (!Array.isArray(c.inlineImages)) return;
         c.inlineImages.splice(j, 1);
+        // Metin içindeki figür indekslerini güncelle (kalan görseller kaymasın)
+        ['fullContentTr', 'fullContentEn'].forEach(k => {
+          if (!c[k]) return;
+          c[k] = c[k].replace(/<figure\b[^>]*data-inline-idx="(\d+)"[^>]*>[\s\S]*?<\/figure>/gi, (m, idxStr) => {
+            const idx = parseInt(idxStr, 10);
+            if (idx === j) return '';
+            if (idx > j) return `<figure data-inline-idx="${idx - 1}"></figure>`;
+            return m;
+          });
+        });
         onDataChanged(true);
       });
     });
