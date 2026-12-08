@@ -588,16 +588,17 @@
           <summary>Sayı & kapak bağlantı ayarları</summary>
           <div class="quiet-body">
             ${cov.show !== false ? `
-            <div class="row cols-2">
+            <div class="row${cov.linkMode === 'none' ? '' : ' cols-2'}">
               <div class="field">
                 <span class="lbl">Kapak Tıklanınca</span>
                 <select id="f-coverLinkMode">
-                  <option value="detail"${cov.linkMode === 'detail' ? ' selected' : ''}>Haberin Sayfasını Aç</option>
-                  <option value="anchor"${cov.linkMode === 'anchor' ? ' selected' : ''}>Habere Kaydır</option>
+                  <option value="none"${cov.linkMode === 'none' ? ' selected' : ''}>Tek Başına Kapak (Bağlantısız)</option>
+                  <option value="detail"${cov.linkMode === 'detail' ? ' selected' : ''}>Seçili Haberin Sayfasını Aç</option>
+                  <option value="anchor"${cov.linkMode === 'anchor' ? ' selected' : ''}>Seçili Habere Kaydır</option>
                   <option value="url"${cov.linkMode === 'url' ? ' selected' : ''}>Özel Linke Git</option>
                 </select>
               </div>
-              ${cov.linkMode === 'url' ? `
+              ${cov.linkMode === 'none' ? '' : cov.linkMode === 'url' ? `
               <div class="field">
                 <span class="lbl">Kapak URL</span>
                 <input type="url" id="f-coverCustomUrl" value="${escAttr(cov.customUrl)}" placeholder="https://...">

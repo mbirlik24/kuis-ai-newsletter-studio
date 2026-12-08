@@ -334,26 +334,34 @@
 
     // Cover target resolution
     const cov = state.cover || {};
+    const coverHasLink = cov.linkMode !== 'none';
     let coverHref = '#';
     let coverExtraAttr = '';
-    if (cov.linkMode === 'detail' && cards.length) {
-      const targetCard = cards.find(c => c.id === cov.targetCardId) || cards[0];
-      coverHref = `#oku=${targetCard._uid}`;
-      coverExtraAttr = ` data-open-detail="${esc(targetCard._uid)}"`;
-    } else if (cov.linkMode === 'url' && cov.customUrl) {
-      coverHref = safeUrl(cov.customUrl, '#');
-      if (/^https?:\/\//i.test(coverHref)) coverExtraAttr = ' target="_blank" rel="noopener"';
-    } else {
-      const targetCard = cards.find(c => c.id === cov.targetCardId) || cards[0];
-      coverHref = targetCard ? `#${targetCard._uid}` : '#';
+    if (coverHasLink) {
+      if (cov.linkMode === 'detail' && cards.length) {
+        const targetCard = cards.find(c => c.id === cov.targetCardId) || cards[0];
+        coverHref = `#oku=${targetCard._uid}`;
+        coverExtraAttr = ` data-open-detail="${esc(targetCard._uid)}"`;
+      } else if (cov.linkMode === 'url' && cov.customUrl) {
+        coverHref = safeUrl(cov.customUrl, '#');
+        if (/^https?:\/\//i.test(coverHref)) coverExtraAttr = ' target="_blank" rel="noopener"';
+      } else {
+        const targetCard = cards.find(c => c.id === cov.targetCardId) || cards[0];
+        coverHref = targetCard ? `#${targetCard._uid}` : '#';
+      }
     }
+
+    const coverTitleInner = renderBilingualInline(cov.titleTr, cov.titleEn);
+    const coverHeadlineHtml = coverHasLink
+      ? `<h1><a href="${esc(coverHref)}"${coverExtraAttr}>${coverTitleInner}</a></h1>`
+      : `<h1>${coverTitleInner}</h1>`;
 
     const coverFitCls = cov.imgFit === 'contain' ? ' fit-contain' : '';
     const coverImgStyle = buildImgStyle(cov.imgPos, cov.imgFit);
     const coverHtml = cov.show === false ? '' : `
     <figure class="cover${coverFitCls}">
       <img data-asset-key="cover" src="${esc(cov.image || A.sampleCover || '')}" alt="${esc(cov.altTr || cov.titleTr || 'Kapak görseli')}"${coverImgStyle}>
-      <figcaption><h1><a href="${esc(coverHref)}"${coverExtraAttr}>${renderBilingualInline(cov.titleTr, cov.titleEn)}</a></h1>${
+      <figcaption>${coverHeadlineHtml}${
         (cov.topicsTr || cov.topicsEn)
           ? `<span class="topics">${renderBilingualInline(cov.topicsTr, cov.topicsEn)}</span>`
           : ''

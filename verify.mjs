@@ -192,4 +192,12 @@ const framedHtml = KUISGenerator.generateNewsletterHTML({
 assert.ok(framedHtml.includes('object-position:center 20%'), 'Top focal point must set object-position');
 assert.ok(framedHtml.includes('class="media fit-contain"') && framedHtml.includes('object-fit:contain'), 'Contain mode must apply fit-contain class and object-fit:contain');
 
+// Tek başına bağlantısız kapak modu (linkMode: 'none')
+const standaloneCoverHtml = KUISGenerator.generateNewsletterHTML({
+  ...testState,
+  cover: { ...testState.cover, linkMode: 'none' }
+}, KUIS_ASSETS);
+const coverFig = (standaloneCoverHtml.match(/<figure class="cover[\s\S]*?<\/figure>/) || [''])[0];
+assert.ok(coverFig.includes('<h1>') && !coverFig.includes('<h1><a '), 'Standalone cover must render plain h1 without link');
+
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');
