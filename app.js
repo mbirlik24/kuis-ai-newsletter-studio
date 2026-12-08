@@ -1337,7 +1337,9 @@
 
       function serializeQuill() {
         let html = typeof quill.getSemanticHTML === 'function' ? quill.getSemanticHTML() : quill.root.innerHTML;
-        html = html.replace(/<figure\b[^>]*data-inline-idx="(\d+)"[^>]*>[\s\S]*?<\/figure>/gi, '<figure data-inline-idx="$1"></figure>');
+        html = html
+          .replace(/&nbsp;|\u00A0/g, ' ')
+          .replace(/<figure\b[^>]*data-inline-idx="(\d+)"[^>]*>[\s\S]*?<\/figure>/gi, '<figure data-inline-idx="$1"></figure>');
         const stripped = html.replace(/<p><br\s*\/?><\/p>/gi, '').trim();
         return stripped ? html.trim() : '';
       }

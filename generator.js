@@ -191,6 +191,7 @@
     const imgs = Array.isArray(inlineImages) ? inlineImages : [];
     const usedImgs = new Set();
     let html = String(rawHtml || '')
+      .replace(/&nbsp;|\u00A0/g, ' ')
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
       .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
@@ -976,7 +977,7 @@ ${fontHead}
   :root:not(.light) .detail-quote { background: rgba(255,255,255,.04); }
   .detail-quote cite { display: block; margin-top: 4px; font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--mute); }
 
-  .detail-prose { font: 400 13.5px/1.55 'Poppins', sans-serif; color: var(--ink); }
+  .detail-prose { font: 400 13.5px/1.55 'Poppins', sans-serif; color: var(--ink); overflow-wrap: break-word; word-wrap: break-word; }
   :root.light .detail-prose { color: #2b3040; }
   .detail-prose p { margin-bottom: 11px; }
   .detail-prose p:last-child { margin-bottom: 0; }
