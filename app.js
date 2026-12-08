@@ -2326,19 +2326,20 @@
       shell.style.maxWidth = 'none';
       shell.style.height = visualH + 'px';
       shell.style.flexShrink = '0';
+      shell.style.margin = '0 auto';
 
       frame.style.position = 'absolute';
       frame.style.top = '0';
-      frame.style.left = '0';
+      frame.style.left = '50%';
       frame.style.width = VIRTUAL_W + 'px';
       frame.style.maxWidth = 'none';
       frame.style.height = Math.round(visualH / scale) + 'px';
-      frame.style.transform = `scale(${scale})`;
-      frame.style.transformOrigin = 'top left';
+      frame.style.transform = `translateX(-50%) scale(${scale})`;
+      frame.style.transformOrigin = 'top center';
 
       const overflowsX = visualW > availW + 2;
       stage.style.overflow = overflowsX ? 'auto' : 'hidden';
-      stage.style.justifyContent = overflowsX ? 'flex-start' : 'center';
+      stage.style.justifyContent = overflowsX ? 'safe center' : 'center';
       stage.style.alignItems = 'center';
 
       if (btnFit) {

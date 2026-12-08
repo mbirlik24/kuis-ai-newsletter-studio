@@ -747,6 +747,7 @@ ${itemsHtml}
     if (h === '#dark' || h.indexOf('#dark/') === 0 || qs.get('theme') === 'dark') isDark = true;
     if (qs.get('theme') === 'light') isDark = false;
     if (!isDark) document.documentElement.classList.add('light');
+    if (window.self !== window.top) document.documentElement.classList.add('in-studio');
     if (qs.get('lang') === 'en'${forceEn ? " || true" : ''}) document.documentElement.classList.add('en');
     if (qs.get('baslik') === 'sag') document.documentElement.classList.add('title-right');
     // Mobil ve masaüstü algılama (ekran genişliği + dokunmatik cihaz + userAgent)
@@ -763,6 +764,8 @@ ${itemsHtml}
 ${fontHead}
 <style>
   /* ---------- KUIS AI design tokens (newsletter_tasarim.html birebir) ---------- */
+  :root.in-studio, :root.in-studio body { scrollbar-width: none; -ms-overflow-style: none; }
+  :root.in-studio::-webkit-scrollbar, :root.in-studio body::-webkit-scrollbar { display: none; width: 0; height: 0; }
   :root {
     --brand-navy: #0c1b3e;      /* KUIS AI wordmark */
     --brand-blue: #2068b0;      /* KUIS AI node icon */
