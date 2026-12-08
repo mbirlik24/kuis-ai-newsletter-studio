@@ -1042,44 +1042,25 @@
     `;
 
     const inlineImgs = Array.isArray(c.inlineImages) ? c.inlineImages : [];
-    const inlineImgsHtml = inlineImgs.length ? `
-      <div class="stack" style="gap:8px">
-        <span class="lbl">Metin İçi Fotoğraflar (${inlineImgs.length})</span>
-        ${inlineImgs.map((im, j) => {
-          const w = im.width || 'full';
-          const al = im.align || 'center';
-          return `
-          <div class="inline-img-item">
-            <div class="inline-img-thumb"><img src="${escAttr(im.src)}" alt=""></div>
-            <div class="inline-img-meta">
-              <div class="inline-img-top">
-                <span class="lbl" style="color:var(--navy)">Fotoğraf ${j + 1}</span>
-                <button type="button" class="link-btn danger" data-del-inline-img="${j}">Sil</button>
-              </div>
-              <div class="img-frame-bar">
-                <div class="mini-seg" title="Görsel boyutu">
-                  <button type="button" class="${w === 'full' ? 'active' : ''}" data-ilw="${j}:full">Tam</button>
-                  <button type="button" class="${w === 'large' ? 'active' : ''}" data-ilw="${j}:large">%80</button>
-                  <button type="button" class="${w === 'medium' ? 'active' : ''}" data-ilw="${j}:medium">%60</button>
-                  <button type="button" class="${w === 'small' ? 'active' : ''}" data-ilw="${j}:small">%42</button>
-                </div>
-                <div class="mini-seg" title="Hizalama">
-                  <button type="button" class="${al === 'left' ? 'active' : ''}" data-ila="${j}:left">Sol</button>
-                  <button type="button" class="${al === 'center' ? 'active' : ''}" data-ila="${j}:center">Orta</button>
-                  <button type="button" class="${al === 'right' ? 'active' : ''}" data-ila="${j}:right">Sağ</button>
-                </div>
-              </div>
-              <input type="text" data-ilcap="${j}" value="${escAttr(im.caption || '')}" placeholder="Görsel alt yazısı (opsiyonel)" style="padding:5px 8px;font-size:12px">
-            </div>
-          </div>`;
-        }).join('')}
-      </div>` : '';
-
     const initialEditorHtml = window.KUISGenerator.renderRichBody(
       isEn ? (c.fullContentEn || '') : (c.fullContentTr || ''),
       inlineImgs,
       editingCardIdx
     );
+
+    const RT_ICO = {
+      h: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M17 12h3"/><path d="M17 18h3"/><path d="M20 12v6"/></svg>',
+      ul: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>',
+      ol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
+      quote: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>',
+      hr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><line x1="3" x2="21" y1="12" y2="12"/></svg>',
+      link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+      clear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/><path d="m18 14 4 4"/><path d="m22 14-4 4"/></svg>',
+      undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
+      redo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>',
+      img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+      expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m15 3 6 0 0 6"/><path d="m9 21-6 0 0-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>'
+    };
 
     const pageViewHtml = !isDetail ? `
       <div class="addon-card" style="padding:14px;gap:10px">
@@ -1087,24 +1068,38 @@
         <button type="button" class="btn-add-block" id="btn-enable-detail">Açılan Sayfa Moduna Geç</button>
       </div>
     ` : `
-        <div class="field" style="gap:0">
-          <span class="lbl" style="margin-bottom:5px">${isEn ? 'Sayfa Metni (EN)' : 'Sayfa Metni'}</span>
+        <div class="field" style="gap:5px">
+          <span class="lbl">${isEn ? 'Sayfa İçeriği (EN)' : 'Sayfa İçeriği'}</span>
           <input type="file" id="fc-inline-img-file" accept="image/*" hidden>
-          <div class="rich-toolbar" id="fc-toolbar">
-            <button type="button" class="rt-btn" id="btn-fmt-b" title="Kalın (Ctrl+B)"><b>B</b></button>
-            <button type="button" class="rt-btn" id="btn-fmt-i" title="İtalik (Ctrl+I)"><i>I</i></button>
-            <span class="rt-sep"></span>
-            <button type="button" class="rt-btn" id="btn-ins-h" title="Alt Başlık aç/kapat">Başlık</button>
-            <button type="button" class="rt-btn" id="btn-ins-ul" title="Madde Listesi">• Liste</button>
-            <button type="button" class="rt-btn" id="btn-ins-ol" title="Numaralı Liste">1. Liste</button>
-            <button type="button" class="rt-btn" id="btn-ins-quote" title="Alıntı Kutusu">❝</button>
-            <button type="button" class="rt-btn" id="btn-ins-link" title="Bağlantı Ekle">Link</button>
-            <button type="button" class="rt-btn photo" id="btn-ins-photo" title="İmlecin olduğu yere fotoğraf ekle">+ Fotoğraf</button>
+          <div class="wysiwyg-shell" id="fc-wysiwyg-shell">
+            <div class="rich-toolbar" id="fc-toolbar">
+              <button type="button" class="rt-btn" id="btn-fmt-b" title="Kalın (Ctrl+B)"><b>B</b></button>
+              <button type="button" class="rt-btn" id="btn-fmt-i" title="İtalik (Ctrl+I)"><i>I</i></button>
+              <button type="button" class="rt-btn" id="btn-fmt-u" title="Altı Çizili (Ctrl+U)"><u>U</u></button>
+              <span class="rt-sep"></span>
+              <button type="button" class="rt-btn" id="btn-ins-h" title="Alt Başlık">${RT_ICO.h}</button>
+              <button type="button" class="rt-btn" id="btn-ins-ul" title="Madde Listesi">${RT_ICO.ul}</button>
+              <button type="button" class="rt-btn" id="btn-ins-ol" title="Numaralı Liste">${RT_ICO.ol}</button>
+              <button type="button" class="rt-btn" id="btn-ins-quote" title="Alıntı Kutusu">${RT_ICO.quote}</button>
+              <button type="button" class="rt-btn" id="btn-ins-hr" title="Ayırıcı Çizgi">${RT_ICO.hr}</button>
+              <button type="button" class="rt-btn" id="btn-ins-link" title="Bağlantı Ekle (Ctrl+K)">${RT_ICO.link}</button>
+              <button type="button" class="rt-btn" id="btn-fmt-clear" title="Biçimi Temizle">${RT_ICO.clear}</button>
+              <span class="rt-sep"></span>
+              <button type="button" class="rt-btn" id="btn-ed-undo" title="Geri Al (Ctrl+Z)">${RT_ICO.undo}</button>
+              <button type="button" class="rt-btn" id="btn-ed-redo" title="İleri Al (Ctrl+Y)">${RT_ICO.redo}</button>
+              <div class="rt-right">
+                <button type="button" class="rt-btn photo" id="btn-ins-photo" title="Fotoğraf ekle (sürükle-bırak veya Ctrl+V ile de eklenebilir)">${RT_ICO.img}<span>Fotoğraf</span></button>
+                <button type="button" class="rt-btn" id="btn-ed-expand" title="Geniş yazım ekranı">${RT_ICO.expand}</button>
+              </div>
+            </div>
+            <div class="inline-link-bar" id="fc-link-bar" hidden>
+              <input type="url" id="fc-link-url" placeholder="https://ai.ku.edu.tr/...">
+              <button type="button" class="apply" id="fc-link-apply">Uygula</button>
+              <button type="button" id="fc-link-cancel">İptal</button>
+            </div>
+            <div class="wysiwyg-editor" id="fc-editor" contenteditable="true" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" data-placeholder="Sayfa içeriğini doğrudan buraya yazın veya Word'den yapıştırın. Fotoğrafı sürükleyip bırakabilir veya Ctrl+V ile yapıştırabilirsiniz...">${initialEditorHtml}</div>
           </div>
-          <div class="wysiwyg-editor" id="fc-editor" contenteditable="true" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" data-placeholder="Sayfa içeriğini doğrudan buraya yazın — başlık, kalın, liste ve fotoğraflar birebir görünür...">${initialEditorHtml}</div>
         </div>
-
-        ${inlineImgsHtml}
 
         <div class="chips-row">
           <button type="button" class="chip${showExtLink ? ' active' : ''}" data-chip="link">${showExtLink ? '✓' : '+'} Sayfa Altı Link Butonu</button>
@@ -1275,21 +1270,96 @@
       });
     });
 
-    // Gerçek Word benzeri WYSIWYG görsel editör (sıfır ##, sıfır **, sıfır kod karmaşası)
+    // Gerçek Word / Notion benzeri WYSIWYG görsel editör (doğrudan fotoğraf üstü kontroller + temiz Word yapıştırma + odak modu)
     const editorEl = document.getElementById('fc-editor');
     if (editorEl) {
       const proseKey = editorEl.getAttribute('data-cfield');
+      const shellEl = document.getElementById('fc-wysiwyg-shell');
+      const linkBar = document.getElementById('fc-link-bar');
+      const linkInp = document.getElementById('fc-link-url');
       let savedRange = null;
 
-      // Editör içindeki figürleri koru (klavyeyle bozulmasın)
-      const lockFigures = () => {
-        editorEl.querySelectorAll('figure.detail-figure').forEach(fig => {
-          fig.setAttribute('contenteditable', 'false');
-        });
-      };
-      lockFigures();
+      // Her fotoğraf figürüne doğrudan üst kontrol çubuğu + satır içi alt yazı kutusu bağla
+      function decorateFigure(fig) {
+        const idx = parseInt(fig.getAttribute('data-inline-idx'), 10);
+        const im = c.inlineImages?.[idx];
+        if (!im) { fig.remove(); return; }
+        fig.setAttribute('contenteditable', 'false');
+        const w = im.width || 'full';
+        const al = im.align || 'center';
+        fig.className = `detail-figure fig-w-${w} fig-a-${al}${fig.classList.contains('is-selected') ? ' is-selected' : ''}`;
+        fig.innerHTML = `
+          <div class="fig-tools">
+            <div class="fig-grp">
+              <button type="button" class="${w === 'full' ? 'on' : ''}" data-fw="full">Tam</button>
+              <button type="button" class="${w === 'large' ? 'on' : ''}" data-fw="large">%80</button>
+              <button type="button" class="${w === 'medium' ? 'on' : ''}" data-fw="medium">%60</button>
+              <button type="button" class="${w === 'small' ? 'on' : ''}" data-fw="small">%42</button>
+            </div>
+            <div class="fig-grp">
+              <button type="button" class="${al === 'left' ? 'on' : ''}" data-fa="left">Sol</button>
+              <button type="button" class="${al === 'center' ? 'on' : ''}" data-fa="center">Orta</button>
+              <button type="button" class="${al === 'right' ? 'on' : ''}" data-fa="right">Sağ</button>
+            </div>
+            <div class="fig-grp">
+              <button type="button" data-fmove="-1" title="Yukarı taşı">↑</button>
+              <button type="button" data-fmove="1" title="Aşağı taşı">↓</button>
+              <button type="button" class="del" data-fdel="1" title="Fotoğrafı sil">✕</button>
+            </div>
+          </div>
+          <img src="${escAttr(im.src)}" alt="">
+          <input type="text" class="fig-cap-input" value="${escAttr(im.caption || '')}" placeholder="Alt yazı ekle (opsiyonel)...">
+        `;
 
-      // Temiz HTML serileştirici (sadece izinli anlamsal etiketler; figürler base64 kopyalamadan data-inline-idx ile saklanır)
+        fig.addEventListener('click', e => {
+          editorEl.querySelectorAll('figure.is-selected').forEach(f => { if (f !== fig) f.classList.remove('is-selected'); });
+          fig.classList.add('is-selected');
+          e.stopPropagation();
+        });
+        fig.querySelectorAll('[data-fw]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          im.width = b.getAttribute('data-fw');
+          decorateFigure(fig);
+          syncEditorToState();
+        }));
+        fig.querySelectorAll('[data-fa]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          im.align = b.getAttribute('data-fa');
+          decorateFigure(fig);
+          syncEditorToState();
+        }));
+        fig.querySelectorAll('[data-fmove]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          const dir = +b.getAttribute('data-fmove');
+          if (dir < 0 && fig.previousElementSibling) fig.previousElementSibling.before(fig);
+          else if (dir > 0 && fig.nextElementSibling) fig.nextElementSibling.after(fig);
+          syncEditorToState();
+        }));
+        fig.querySelector('[data-fdel]')?.addEventListener('click', e => {
+          e.stopPropagation();
+          const curIdx = parseInt(fig.getAttribute('data-inline-idx'), 10);
+          fig.remove();
+          if (Array.isArray(c.inlineImages)) c.inlineImages.splice(curIdx, 1);
+          // Kalan figürlerin indekslerini kaydır
+          editorEl.querySelectorAll('figure[data-inline-idx]').forEach(other => {
+            const oi = parseInt(other.getAttribute('data-inline-idx'), 10);
+            if (oi > curIdx) {
+              other.setAttribute('data-inline-idx', String(oi - 1));
+              decorateFigure(other);
+            }
+          });
+          syncEditorToState();
+        });
+        const capInp = fig.querySelector('.fig-cap-input');
+        capInp?.addEventListener('mousedown', e => e.stopPropagation());
+        capInp?.addEventListener('input', () => {
+          im.caption = capInp.value;
+          syncEditorToState();
+        });
+      }
+
+      editorEl.querySelectorAll('figure.detail-figure').forEach(decorateFigure);
+
       function cleanNode(node) {
         if (node.nodeType === 3) return escAttr(node.nodeValue || '').replace(/&quot;/g, '"');
         if (node.nodeType !== 1) return '';
@@ -1297,10 +1367,13 @@
         if (tag === 'figure' && node.hasAttribute('data-inline-idx')) {
           return `<figure data-inline-idx="${escAttr(node.getAttribute('data-inline-idx'))}"></figure>`;
         }
+        if (tag === 'hr') return '<hr>';
         if (tag === 'br') return '<br>';
+        if (tag === 'script' || tag === 'style' || tag === 'meta' || tag === 'link') return '';
         const inner = [...node.childNodes].map(cleanNode).join('');
         if (tag === 'b' || tag === 'strong') return inner ? `<strong>${inner}</strong>` : '';
         if (tag === 'i' || tag === 'em') return inner ? `<em>${inner}</em>` : '';
+        if (tag === 'u') return inner ? `<u>${inner}</u>` : '';
         if (tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4') return inner.trim() ? `<h3>${inner}</h3>` : '';
         if (tag === 'blockquote') return inner.trim() ? `<blockquote>${inner}</blockquote>` : '';
         if (tag === 'ul') return inner.trim() ? `<ul>${inner}</ul>` : '';
@@ -1313,7 +1386,7 @@
         if (tag === 'p' || tag === 'div') {
           const t = inner.trim();
           if (!t || t === '<br>') return '';
-          if (/^<(h3|ul|ol|blockquote|figure|p)\b/i.test(t)) return t;
+          if (/^<(h3|ul|ol|blockquote|figure|p|hr)\b/i.test(t)) return t;
           return `<p>${t}</p>`;
         }
         return inner;
@@ -1329,7 +1402,7 @@
         editorEl.childNodes.forEach(n => {
           const html = cleanNode(n);
           if (!html) return;
-          if (/^<(p|h3|ul|ol|blockquote|figure)\b/i.test(html)) {
+          if (/^<(p|h3|ul|ol|blockquote|figure|hr)\b/i.test(html)) {
             flushInline();
             parts.push(html);
           } else {
@@ -1378,6 +1451,7 @@
         try {
           setOn('btn-fmt-b', document.queryCommandState('bold'));
           setOn('btn-fmt-i', document.queryCommandState('italic'));
+          setOn('btn-fmt-u', document.queryCommandState('underline'));
           setOn('btn-ins-ul', document.queryCommandState('insertUnorderedList'));
           setOn('btn-ins-ol', document.queryCommandState('insertOrderedList'));
         } catch (e) {}
@@ -1385,17 +1459,78 @@
         setOn('btn-ins-quote', blk && blk.tagName === 'BLOCKQUOTE');
       }
 
-      editorEl.addEventListener('input', () => {
-        saveSelection();
-        updateToolbarActive();
+      async function insertPhotoFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 180, minWarnWidth: 360 });
+        if (!Array.isArray(c.inlineImages)) c.inlineImages = [];
+        const newIdx = c.inlineImages.length;
+        c.inlineImages.push({ id: 'img-' + Date.now(), src: res.dataUrl, width: 'large', align: 'center', caption: '' });
+
+        const fig = document.createElement('figure');
+        fig.setAttribute('data-inline-idx', String(newIdx));
+        fig.classList.add('is-selected');
+        decorateFigure(fig);
+        const afterP = document.createElement('p');
+        afterP.innerHTML = '<br>';
+
+        restoreSelection();
+        const sel = window.getSelection();
+        const blk = sel && sel.rangeCount ? findBlockAncestor(sel.anchorNode) : null;
+        if (blk && blk.parentElement === editorEl) blk.after(fig, afterP);
+        else editorEl.append(fig, afterP);
         syncEditorToState();
+      }
+
+      editorEl.addEventListener('click', () => {
+        editorEl.querySelectorAll('figure.is-selected').forEach(f => f.classList.remove('is-selected'));
       });
+      editorEl.addEventListener('input', () => { saveSelection(); updateToolbarActive(); syncEditorToState(); });
       editorEl.addEventListener('keyup', () => { saveSelection(); updateToolbarActive(); });
       editorEl.addEventListener('mouseup', () => { saveSelection(); updateToolbarActive(); });
 
-      // Word / Gmail yapıştırmalarında gereksiz font/renk çöplerini otomatik temizle
-      editorEl.addEventListener('paste', e => {
+      // Klavye kısayolları (Ctrl+K link, Enter ile alıntıdan temiz çıkış, Esc ile odak modundan çıkış)
+      editorEl.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          document.getElementById('btn-ins-link')?.click();
+          return;
+        }
+        if (e.key === 'Enter' && !e.shiftKey) {
+          const sel = window.getSelection();
+          const blk = sel && sel.rangeCount ? findBlockAncestor(sel.anchorNode) : null;
+          if (blk && blk.tagName === 'BLOCKQUOTE' && !blk.textContent.trim()) {
+            e.preventDefault();
+            document.execCommand('formatBlock', false, 'P');
+            syncEditorToState();
+          }
+        }
+        if (e.key === 'Escape' && shellEl?.classList.contains('is-expanded')) {
+          shellEl.classList.remove('is-expanded');
+          document.getElementById('btn-ed-expand')?.classList.remove('active');
+        }
+      });
+
+      // Akıllı Yapıştırma: Word / Google Docs'tan kalın/liste/link korur, çöp stilleri temizler; ekran görüntüsü (Ctrl+V) fotoğraf olarak eklenir!
+      editorEl.addEventListener('paste', async e => {
+        const items = [...(e.clipboardData?.items || [])];
+        const imgItem = items.find(it => it.type && it.type.startsWith('image/'));
+        if (imgItem) {
+          e.preventDefault();
+          saveSelection();
+          await insertPhotoFile(imgItem.getAsFile());
+          return;
+        }
         e.preventDefault();
+        const rawHtml = e.clipboardData?.getData('text/html');
+        if (rawHtml) {
+          const parsed = new DOMParser().parseFromString(rawHtml, 'text/html');
+          const cleaned = [...parsed.body.childNodes].map(cleanNode).join('');
+          if (cleaned.trim()) {
+            document.execCommand('insertHTML', false, cleaned);
+            syncEditorToState();
+            return;
+          }
+        }
         const plain = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
         const htmlLines = plain.replace(/\r\n/g, '\n').split(/\n{2,}/).map(p => {
           const t = escAttr(p.trim()).replace(/\n/g, '<br>');
@@ -1405,7 +1540,25 @@
         syncEditorToState();
       });
 
-      // Araç çubuğuna tıklayınca metin seçimi kaybolmasın
+      // Doğrudan editöre fotoğraf sürükle-bırak
+      editorEl.addEventListener('dragover', e => {
+        if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+          e.preventDefault();
+          editorEl.classList.add('is-drop-target');
+        }
+      });
+      editorEl.addEventListener('dragleave', () => editorEl.classList.remove('is-drop-target'));
+      editorEl.addEventListener('drop', async e => {
+        if (!e.dataTransfer || !e.dataTransfer.files?.length) return;
+        const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
+        if (!f) return;
+        e.preventDefault();
+        e.stopPropagation();
+        editorEl.classList.remove('is-drop-target');
+        saveSelection();
+        await insertPhotoFile(f);
+      });
+
       document.getElementById('fc-toolbar')?.addEventListener('mousedown', e => {
         if (e.target.closest('button')) e.preventDefault();
       });
@@ -1416,7 +1569,6 @@
         updateToolbarActive();
         syncEditorToState();
       };
-
       const toggleBlockTag = targetTag => {
         editorEl.focus();
         const sel = window.getSelection();
@@ -1429,26 +1581,54 @@
 
       document.getElementById('btn-fmt-b')?.addEventListener('click', () => runCmd('bold'));
       document.getElementById('btn-fmt-i')?.addEventListener('click', () => runCmd('italic'));
+      document.getElementById('btn-fmt-u')?.addEventListener('click', () => runCmd('underline'));
       document.getElementById('btn-ins-h')?.addEventListener('click', () => toggleBlockTag('h3'));
       document.getElementById('btn-ins-ul')?.addEventListener('click', () => runCmd('insertUnorderedList'));
       document.getElementById('btn-ins-ol')?.addEventListener('click', () => runCmd('insertOrderedList'));
       document.getElementById('btn-ins-quote')?.addEventListener('click', () => toggleBlockTag('blockquote'));
+      document.getElementById('btn-ins-hr')?.addEventListener('click', () => runCmd('insertHorizontalRule'));
+      document.getElementById('btn-fmt-clear')?.addEventListener('click', () => {
+        runCmd('removeFormat');
+        runCmd('formatBlock', 'P');
+      });
+      document.getElementById('btn-ed-undo')?.addEventListener('click', () => runCmd('undo'));
+      document.getElementById('btn-ed-redo')?.addEventListener('click', () => runCmd('redo'));
+
+      // Gömülü Link Çubuğu (window.prompt yok!)
       document.getElementById('btn-ins-link')?.addEventListener('click', () => {
         saveSelection();
-        const url = prompt('Bağlantı adresini (URL) girin:', 'https://ai.ku.edu.tr');
-        if (!url || !url.trim()) return;
+        if (!linkBar || !linkInp) return;
+        linkBar.hidden = !linkBar.hidden;
+        if (!linkBar.hidden) { linkInp.value = ''; linkInp.focus(); }
+      });
+      const applyInlineLink = () => {
+        const raw = linkInp?.value.trim();
+        if (linkBar) linkBar.hidden = true;
+        if (!raw) return;
         restoreSelection();
-        const safe = window.KUISGenerator.safeUrl(url, 'https://ai.ku.edu.tr');
+        const safe = window.KUISGenerator.safeUrl(raw, 'https://ai.ku.edu.tr');
         const sel = window.getSelection();
         if (!sel || sel.isCollapsed) {
-          document.execCommand('insertHTML', false, `<a href="${escAttr(safe)}">Bağlantı metni</a>`);
+          document.execCommand('insertHTML', false, `<a href="${escAttr(safe)}">${escAttr(raw)}</a>`);
         } else {
           document.execCommand('createLink', false, safe);
         }
         syncEditorToState();
+      };
+      document.getElementById('fc-link-apply')?.addEventListener('click', applyInlineLink);
+      document.getElementById('fc-link-cancel')?.addEventListener('click', () => { if (linkBar) linkBar.hidden = true; restoreSelection(); });
+      linkInp?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); applyInlineLink(); }
+        if (e.key === 'Escape') { if (linkBar) linkBar.hidden = true; restoreSelection(); }
       });
 
-      // Metin içine gerçek fotoğraf ekle (imlecin olduğu yere doğrudan görsel blok konur)
+      // Geniş Odak Yazım Ekranı (⤢)
+      document.getElementById('btn-ed-expand')?.addEventListener('click', e => {
+        const expanded = shellEl?.classList.toggle('is-expanded');
+        e.currentTarget.classList.toggle('active', Boolean(expanded));
+        editorEl.focus();
+      });
+
       const inlineImgInp = document.getElementById('fc-inline-img-file');
       document.getElementById('btn-ins-photo')?.addEventListener('click', () => {
         saveSelection();
@@ -1457,79 +1637,10 @@
       inlineImgInp?.addEventListener('change', async e => {
         const file = e.target.files?.[0];
         if (!file) return;
-        const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 180, minWarnWidth: 360 });
-        if (!Array.isArray(c.inlineImages)) c.inlineImages = [];
-        const newIdx = c.inlineImages.length;
-        c.inlineImages.push({ id: 'img-' + Date.now(), src: res.dataUrl, width: 'large', align: 'center', caption: '' });
-
-        const fig = document.createElement('figure');
-        fig.className = 'detail-figure fig-w-large fig-a-center';
-        fig.setAttribute('data-inline-idx', String(newIdx));
-        fig.setAttribute('contenteditable', 'false');
-        fig.innerHTML = `<img src="${escAttr(res.dataUrl)}" alt="">`;
-        const afterP = document.createElement('p');
-        afterP.innerHTML = '<br>';
-
-        restoreSelection();
-        const sel = window.getSelection();
-        const blk = sel && sel.rangeCount ? findBlockAncestor(sel.anchorNode) : null;
-        if (blk && blk.parentElement === editorEl) {
-          blk.after(fig, afterP);
-        } else {
-          editorEl.append(fig, afterP);
-        }
-        c[proseKey] = serializeEditor();
-        onDataChanged(true);
+        await insertPhotoFile(file);
+        inlineImgInp.value = '';
       });
     }
-
-    host.querySelectorAll('[data-ilw]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const [jStr, val] = btn.getAttribute('data-ilw').split(':');
-        if (c.inlineImages?.[+jStr]) { c.inlineImages[+jStr].width = val; onDataChanged(true); }
-      });
-    });
-    host.querySelectorAll('[data-ila]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const [jStr, val] = btn.getAttribute('data-ila').split(':');
-        if (c.inlineImages?.[+jStr]) { c.inlineImages[+jStr].align = val; onDataChanged(true); }
-      });
-    });
-    host.querySelectorAll('[data-ilcap]').forEach(inp => {
-      const j = +inp.getAttribute('data-ilcap');
-      inp.addEventListener('input', () => {
-        if (c.inlineImages?.[j]) {
-          c.inlineImages[j].caption = inp.value;
-          const edFig = document.querySelector(`#fc-editor figure[data-inline-idx="${j}"]`);
-          if (edFig) {
-            let fc = edFig.querySelector('figcaption');
-            if (inp.value.trim()) {
-              if (!fc) { fc = document.createElement('figcaption'); edFig.appendChild(fc); }
-              fc.textContent = inp.value;
-            } else if (fc) { fc.remove(); }
-          }
-          onDataChanged(false);
-        }
-      });
-    });
-    host.querySelectorAll('[data-del-inline-img]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const j = +btn.getAttribute('data-del-inline-img');
-        if (!Array.isArray(c.inlineImages)) return;
-        c.inlineImages.splice(j, 1);
-        // Metin içindeki figür indekslerini güncelle (kalan görseller kaymasın)
-        ['fullContentTr', 'fullContentEn'].forEach(k => {
-          if (!c[k]) return;
-          c[k] = c[k].replace(/<figure\b[^>]*data-inline-idx="(\d+)"[^>]*>[\s\S]*?<\/figure>/gi, (m, idxStr) => {
-            const idx = parseInt(idxStr, 10);
-            if (idx === j) return '';
-            if (idx > j) return `<figure data-inline-idx="${idx - 1}"></figure>`;
-            return m;
-          });
-        });
-        onDataChanged(true);
-      });
-    });
 
     // Addon chips (açıkken tıklayınca kesin kapanır, kapalıyken açılır)
     const curChipOpen = { quote: showQuote, cite: showCite, link: showExtLink, btn: showBtnText, meta: showMeta, detailImg: showDetailImg };

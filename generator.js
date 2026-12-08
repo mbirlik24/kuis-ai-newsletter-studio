@@ -183,9 +183,8 @@
     return `<figure class="detail-figure ${wCls} ${aCls}" data-inline-idx="${imgIdx}"><img data-asset-key="card-inline-${cardIdx}-${imgIdx}" src="${esc(imgObj.src)}" alt="${esc(cap || 'Haber görseli')}">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
   }
 
-  // WYSIWYG HTML içeriğini güvenli ve temiz tutar (sadece izinli etiketler + gömülü figürlerin senkronizasyonu)
   function isRichHtml(text) {
-    return /<(p|h3|ul|ol|blockquote|figure|div|strong|em|br)\b/i.test(String(text || ''));
+    return /<(p|h3|ul|ol|blockquote|figure|div|strong|em|u|hr|br)\b/i.test(String(text || ''));
   }
 
   function sanitizeRichHtml(rawHtml, inlineImages, cardIdx) {
@@ -985,6 +984,8 @@ ${fontHead}
                      padding-left: 8px; border-left: 3px solid var(--brand-blue); }
   .detail-prose ul, .detail-prose ol { margin: 8px 0 12px 20px; }
   .detail-prose li { margin-bottom: 5px; }
+  .detail-prose hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+  .detail-prose u { text-underline-offset: 2px; }
   .detail-prose::after { content: ""; display: block; clear: both; }
   .detail-figure { margin: 14px auto; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
   .detail-figure img { width: 100%; height: auto; display: block; }
