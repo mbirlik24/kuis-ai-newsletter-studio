@@ -209,4 +209,18 @@ const edgeHtml = KUISGenerator.generateNewsletterHTML({
 assert.ok(!edgeHtml.includes('<script>alert(1)</script>'), 'Inline script strings must escape </script>');
 assert.ok(!edgeHtml.includes('class="more" href="#"'), 'Link-mode card with empty URL must not render dead # button');
 
+// Zengin metin (kalın, italik, sıralı liste, alıntı) + metin içi boyutlandırılabilir görsel kontrolü
+const richHtml = KUISGenerator.generateNewsletterHTML({
+  ...testState,
+  cards: [{
+    ...testState.cards[0],
+    fullContentTr: 'Bu **kalın** ve *italik* metindir.\n\n1. Adım bir\n2. Adım iki\n\n> Metin içi alıntı.\n\n[[GÖRSEL:1]]',
+    inlineImages: [{ id: 'i1', src: KUIS_ASSETS.sampleNews2, width: 'medium', align: 'left', caption: 'Şekil 1: Mimari' }]
+  }]
+}, KUIS_ASSETS);
+assert.ok(richHtml.includes('<strong>kalın</strong>') && richHtml.includes('<em>italik</em>'), 'Bold and italic formatting missing');
+assert.ok(richHtml.includes('<ol><li>Adım bir</li><li>Adım iki</li></ol>'), 'Ordered list missing');
+assert.ok(richHtml.includes('detail-figure fig-w-medium fig-a-left'), 'Inline figure size/align classes missing');
+assert.ok(richHtml.includes('data-asset-key="card-inline-0-0"') && richHtml.includes('__DOM_ASSET__:card-inline-0-0'), 'Inline image must deduplicate in embedded state');
+
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');

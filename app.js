@@ -1041,23 +1041,64 @@
         </div>` : ''}
     `;
 
+    const inlineImgs = Array.isArray(c.inlineImages) ? c.inlineImages : [];
+    const inlineImgsHtml = inlineImgs.length ? `
+      <div class="stack" style="gap:8px">
+        <span class="lbl">Metin İçi Fotoğraflar (${inlineImgs.length})</span>
+        ${inlineImgs.map((im, j) => {
+          const w = im.width || 'full';
+          const al = im.align || 'center';
+          return `
+          <div class="inline-img-item">
+            <div class="inline-img-thumb"><img src="${escAttr(im.src)}" alt=""></div>
+            <div class="inline-img-meta">
+              <div class="inline-img-top">
+                <button type="button" class="inline-tag-code" data-reinsert-img="${j + 1}" title="İmleç konumuna ekle">[[GÖRSEL:${j + 1}]]</button>
+                <button type="button" class="link-btn danger" data-del-inline-img="${j}">Sil</button>
+              </div>
+              <div class="img-frame-bar">
+                <div class="mini-seg" title="Görsel boyutu">
+                  <button type="button" class="${w === 'full' ? 'active' : ''}" data-ilw="${j}:full">Tam</button>
+                  <button type="button" class="${w === 'large' ? 'active' : ''}" data-ilw="${j}:large">%80</button>
+                  <button type="button" class="${w === 'medium' ? 'active' : ''}" data-ilw="${j}:medium">%60</button>
+                  <button type="button" class="${w === 'small' ? 'active' : ''}" data-ilw="${j}:small">%42</button>
+                </div>
+                <div class="mini-seg" title="Hizalama">
+                  <button type="button" class="${al === 'left' ? 'active' : ''}" data-ila="${j}:left">Sol</button>
+                  <button type="button" class="${al === 'center' ? 'active' : ''}" data-ila="${j}:center">Orta</button>
+                  <button type="button" class="${al === 'right' ? 'active' : ''}" data-ila="${j}:right">Sağ</button>
+                </div>
+              </div>
+              <input type="text" data-ilcap="${j}" value="${escAttr(im.caption || '')}" placeholder="Görsel alt yazısı (opsiyonel)" style="padding:5px 8px;font-size:12px">
+            </div>
+          </div>`;
+        }).join('')}
+      </div>` : '';
+
     const pageViewHtml = !isDetail ? `
       <div class="addon-card" style="padding:14px;gap:10px">
         <div style="font-size:12.5px;color:var(--ink)">Bu kart şu an <b>Direkt Linke Git</b> modunda.</div>
         <button type="button" class="btn-add-block" id="btn-enable-detail">Açılan Sayfa Moduna Geç</button>
       </div>
     ` : `
-        <div class="field">
-          <div class="prose-bar">
-            <span class="lbl">${isEn ? 'Sayfa Metni (EN)' : 'Sayfa Metni'}</span>
-            <div class="mini-tools">
-              <button type="button" class="mini-tool" id="btn-ins-h">+ Alt Başlık</button>
-              <button type="button" class="mini-tool" id="btn-ins-ul">+ Liste</button>
-              <button type="button" class="mini-tool" id="btn-ins-link">+ Link</button>
-            </div>
+        <div class="field" style="gap:0">
+          <span class="lbl" style="margin-bottom:5px">${isEn ? 'Sayfa Metni (EN)' : 'Sayfa Metni'}</span>
+          <input type="file" id="fc-inline-img-file" accept="image/*" hidden>
+          <div class="rich-toolbar">
+            <button type="button" class="rt-btn" id="btn-fmt-b" title="Kalın (seçili metni kalın yap)"><b>B</b></button>
+            <button type="button" class="rt-btn" id="btn-fmt-i" title="İtalik (seçili metni eğik yap)"><i>I</i></button>
+            <span class="rt-sep"></span>
+            <button type="button" class="rt-btn" id="btn-ins-h" title="Alt Başlık">H</button>
+            <button type="button" class="rt-btn" id="btn-ins-ul" title="Madde Listesi">• Liste</button>
+            <button type="button" class="rt-btn" id="btn-ins-ol" title="Numaralı Liste">1. Liste</button>
+            <button type="button" class="rt-btn" id="btn-ins-quote" title="Metin İçi Alıntı">❝</button>
+            <button type="button" class="rt-btn" id="btn-ins-link" title="Bağlantı Ekle">Link</button>
+            <button type="button" class="rt-btn photo" id="btn-ins-photo" title="İmlecin olduğu yere fotoğraf ekle">+ Fotoğraf</button>
           </div>
           <textarea class="tall" style="min-height:230px" id="fc-prose" data-cfield="${isEn ? 'fullContentEn' : 'fullContentTr'}" placeholder="Okuyucu '${escAttr((c.buttonTr || 'Devamı').replace(/\s*→\s*$/, ''))}' butonuna tıkladığında açılacak sayfanın tam metnini yazın...">${escAttr(isEn ? c.fullContentEn : c.fullContentTr)}</textarea>
         </div>
+
+        ${inlineImgsHtml}
 
         <div class="chips-row">
           <button type="button" class="chip${showExtLink ? ' active' : ''}" data-chip="link">${showExtLink ? '✓' : '+'} Sayfa Altı Link Butonu</button>
@@ -1228,20 +1269,103 @@
       });
     });
 
-    // Quick prose helpers (+ Alt Başlık, + Liste, + Link)
-    const insertAtProse = snippet => {
-      const ta = document.getElementById('fc-prose');
-      if (!ta) return;
-      const start = ta.selectionStart ?? ta.value.length;
-      const prefix = start > 0 && !ta.value.slice(0, start).endsWith('\n\n') ? '\n\n' : '';
-      ta.setRangeText(prefix + snippet, start, ta.selectionEnd ?? start, 'end');
-      ta.focus();
+    // Word benzeri biçimlendirme & metin içi fotoğraf yardımcıları
+    const syncProseTa = ta => {
       c[ta.getAttribute('data-cfield')] = ta.value;
       onDataChanged(false);
     };
-    document.getElementById('btn-ins-h')?.addEventListener('click', () => insertAtProse('## Alt Başlık\n\n'));
-    document.getElementById('btn-ins-ul')?.addEventListener('click', () => insertAtProse('- Birinci madde\n- İkinci madde'));
-    document.getElementById('btn-ins-link')?.addEventListener('click', () => insertAtProse('[Bağlantı Metni](https://ai.ku.edu.tr)'));
+    const wrapSelection = (before, after, placeholder) => {
+      const ta = document.getElementById('fc-prose');
+      if (!ta) return;
+      const s = ta.selectionStart ?? ta.value.length;
+      const e = ta.selectionEnd ?? s;
+      const sel = ta.value.slice(s, e) || placeholder;
+      ta.setRangeText(before + sel + after, s, e, 'select');
+      ta.focus();
+      syncProseTa(ta);
+    };
+    const formatLines = prefixFn => {
+      const ta = document.getElementById('fc-prose');
+      if (!ta) return;
+      const s = ta.selectionStart ?? ta.value.length;
+      const e = ta.selectionEnd ?? s;
+      const sel = ta.value.slice(s, e);
+      const out = sel
+        ? sel.split('\n').map((l, idx) => prefixFn(l.trim(), idx)).join('\n')
+        : prefixFn('', 0);
+      const pad = s > 0 && !ta.value.slice(0, s).endsWith('\n\n') ? '\n\n' : '';
+      ta.setRangeText(pad + out, s, e, 'end');
+      ta.focus();
+      syncProseTa(ta);
+    };
+    const insertAtProse = snippet => {
+      const ta = document.getElementById('fc-prose');
+      if (!ta) return;
+      const s = ta.selectionStart ?? ta.value.length;
+      const e = ta.selectionEnd ?? s;
+      const pad = s > 0 && !ta.value.slice(0, s).endsWith('\n\n') ? '\n\n' : '';
+      ta.setRangeText(pad + snippet + '\n\n', s, e, 'end');
+      ta.focus();
+      syncProseTa(ta);
+    };
+
+    document.getElementById('btn-fmt-b')?.addEventListener('click', () => wrapSelection('**', '**', 'kalın metin'));
+    document.getElementById('btn-fmt-i')?.addEventListener('click', () => wrapSelection('*', '*', 'italik metin'));
+    document.getElementById('btn-ins-h')?.addEventListener('click', () => formatLines(l => `## ${l || 'Alt Başlık'}`));
+    document.getElementById('btn-ins-ul')?.addEventListener('click', () => formatLines(l => `- ${l || 'Madde'}`));
+    document.getElementById('btn-ins-ol')?.addEventListener('click', () => formatLines((l, i) => `${i + 1}. ${l || 'Adım'}`));
+    document.getElementById('btn-ins-quote')?.addEventListener('click', () => formatLines(l => `> ${l || 'Öne çıkan alıntı cümlesi...'}`));
+    document.getElementById('btn-ins-link')?.addEventListener('click', () => {
+      const ta = document.getElementById('fc-prose');
+      if (!ta) return;
+      const url = prompt('Bağlantı adresini (URL) girin:', 'https://ai.ku.edu.tr');
+      if (!url || !url.trim()) return;
+      const safe = window.KUISGenerator.safeUrl(url, 'https://ai.ku.edu.tr');
+      wrapSelection('[', `](${safe})`, 'Bağlantı metni');
+    });
+
+    const inlineImgInp = document.getElementById('fc-inline-img-file');
+    document.getElementById('btn-ins-photo')?.addEventListener('click', () => inlineImgInp?.click());
+    inlineImgInp?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const res = await compressImageFile(file, { maxWidth: 1200, maxHeight: 900, targetMaxKB: 180, minWarnWidth: 360 });
+      if (!Array.isArray(c.inlineImages)) c.inlineImages = [];
+      c.inlineImages.push({ id: 'img-' + Date.now(), src: res.dataUrl, width: 'large', align: 'center', caption: '' });
+      const num = c.inlineImages.length;
+      insertAtProse(`[[GÖRSEL:${num}]]`);
+      onDataChanged(true);
+    });
+
+    host.querySelectorAll('[data-reinsert-img]').forEach(btn => {
+      btn.addEventListener('click', () => insertAtProse(`[[GÖRSEL:${btn.getAttribute('data-reinsert-img')}]]`));
+    });
+    host.querySelectorAll('[data-ilw]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [jStr, val] = btn.getAttribute('data-ilw').split(':');
+        if (c.inlineImages?.[+jStr]) { c.inlineImages[+jStr].width = val; onDataChanged(true); }
+      });
+    });
+    host.querySelectorAll('[data-ila]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [jStr, val] = btn.getAttribute('data-ila').split(':');
+        if (c.inlineImages?.[+jStr]) { c.inlineImages[+jStr].align = val; onDataChanged(true); }
+      });
+    });
+    host.querySelectorAll('[data-ilcap]').forEach(inp => {
+      const j = +inp.getAttribute('data-ilcap');
+      inp.addEventListener('input', () => {
+        if (c.inlineImages?.[j]) { c.inlineImages[j].caption = inp.value; onDataChanged(false); }
+      });
+    });
+    host.querySelectorAll('[data-del-inline-img]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const j = +btn.getAttribute('data-del-inline-img');
+        if (!Array.isArray(c.inlineImages)) return;
+        c.inlineImages.splice(j, 1);
+        onDataChanged(true);
+      });
+    });
 
     // Addon chips (açıkken tıklayınca kesin kapanır, kapalıyken açılır)
     const curChipOpen = { quote: showQuote, cite: showCite, link: showExtLink, btn: showBtnText, meta: showMeta, detailImg: showDetailImg };
@@ -1744,6 +1868,9 @@
             parsed.cards.forEach(c => {
               c.image = resolveAsset(c.image);
               c.detailImage = resolveAsset(c.detailImage);
+              if (Array.isArray(c.inlineImages)) {
+                c.inlineImages.forEach(im => { if (im) im.src = resolveAsset(im.src); });
+              }
             });
           }
           state = normalizeState(parsed);

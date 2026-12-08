@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KUIS AI · Bülten Arşivi</title>
+  <script src="fonts-data.js"></script>
+  <script src="assets-data.js"></script>
+  <style>
+    :root {
+      --brand-navy: #0c1b3e;
+      --brand-blue: #2068b0;
+      --brand-sky: #4fa6e6;
+      --ku-red: #a6192e;
+      --band: #081430;
+      --band-2: #102857;
+      --page: #f1f4f8;
+      --sheet: #ffffff;
+      --card: #ffffff;
+      --ink: #201f2b;
+      --mute: #464e5f;
+      --line: #dfe4ee;
+      --link: #1c5fa3;
+      --shadow: 0 1px 2px rgba(12,27,62,.05), 0 4px 14px rgba(12,27,62,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--page); color: var(--ink); font: 13px/1.45 'Poppins', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: var(--link); text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    .i18n-en { display: none; }
+    :root.en .i18n-tr { display: none; }
+    :root.en .i18n-en { display: inline; }
+
+    .wrap { max-width: 920px; margin: 0 auto; }
+
+    .tabs { display: flex; justify-content: flex-end; gap: 2px; padding-top: 10px; }
+    .tabs a, .tabs span { background: var(--ku-red); color: #fff; font-size: 11.5px; font-weight: 600; letter-spacing: .03em; padding: 6px 11px; line-height: 1; cursor: pointer; }
+    .tabs a.lang.on { background: var(--band-2); }
+
+    .mast { position: relative; background: linear-gradient(90deg, #081430 0%, #0c1b3e 55%, #102857 100%); height: 72px;
+            display: flex; align-items: center; gap: 16px; padding: 0 28px; }
+    .mast .logo { height: 48px; display: block; }
+    .mast .rule { width: 1px; height: 46px; background: rgba(255,255,255,.3); }
+    .mast-title { position: relative; top: 5px; font: 700 21px/1 'Poppins', sans-serif; color: #fff; letter-spacing: .05em; text-transform: uppercase; }
+
+    .filter-bar { background: var(--band-2); color: #fff; display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 18px; gap: 10px; flex-wrap: wrap; }
+    .year-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 4px 0; }
+    .year-pill { border: 0; background: transparent; color: #cfe3f7; font: 600 12px/1 'Poppins', sans-serif; padding: 6px 11px; cursor: pointer; }
+    .year-pill:hover { color: #fff; }
+    .year-pill.active { background: var(--ku-red); color: #fff; }
+    .count-lbl { font-size: 11.5px; color: #b9cee8; font-weight: 500; }
+
+    .sheet { background: var(--sheet); padding: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .issue-card { background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; transition: border-color .15s, transform .15s; }
+    .issue-card:hover { border-color: var(--brand-blue); transform: translateY(-2px); }
+    .issue-media { position: relative; aspect-ratio: 16 / 9; background: #0b1735; overflow: hidden; }
+    .issue-media img { width: 100%; height: 100%; object-fit: cover; }
+    .issue-badge { position: absolute; left: 0; top: 0; background: var(--ku-red); color: #fff; font: 700 10.5px/1 'Poppins', sans-serif; letter-spacing: .04em; padding: 5px 9px; text-transform: uppercase; }
+    .issue-period { position: absolute; right: 0; bottom: 0; background: rgba(8,20,48,.88); color: #fff; font: 600 10.5px/1 'Poppins', sans-serif; letter-spacing: .04em; padding: 5px 9px; text-transform: uppercase; }
+    .issue-body { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+    .issue-body h2 { font: 600 14.5px/1.32 'Poppins', sans-serif; color: var(--ink); margin-bottom: 6px; }
+    .issue-body p { font-size: 12px; line-height: 1.45; color: var(--mute); margin-bottom: 10px; flex: 1; }
+    .issue-go { display: inline-flex; align-items: center; gap: 5px; font: 700 12.5px/1 'Poppins', sans-serif; color: var(--link); }
+    .issue-card:hover .issue-go { color: var(--ku-red); }
+    .ico-arr { width: 13.5px; height: 13.5px; flex-shrink: 0; transition: transform .15s; }
+    .issue-card:hover .ico-arr { transform: translateX(2px); }
+
+    .foot { background: var(--band); color: #b9c8e4; }
+    .foot .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; border-top: 3px solid var(--ku-red); }
+    .foot .logos { display: flex; align-items: center; gap: 18px; }
+    .foot .logos img.ku { height: 34px; }
+    .foot .logos .rule { width: 1px; height: 44px; background: rgba(255,255,255,.35); }
+    .foot .logos img.kuis { height: 44px; }
+    .foot .bottom { display: flex; justify-content: space-between; padding: 10px 28px; font-size: 12px; background: #050f26; }
+    .foot .bottom a { color: #b9c8e4; }
+    .after { height: 30px; }
+
+    @media (max-width: 760px) {
+      .mast { padding: 0 16px; height: 60px; gap: 10px; }
+      .mast .logo { height: 36px; }
+      .mast .rule { height: 34px; }
+      .mast-title { font-size: 15.5px; top: 3px; }
+      .filter-bar { padding: 4px 12px; }
+      .sheet { padding: 12px; }
+      .grid { grid-template-columns: 1fr; gap: 12px; }
+      .foot .top { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+      .foot .bottom { flex-direction: column; gap: 4px; padding: 10px 16px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs">
+    <span><span class="i18n-tr">ARŞİV</span><span class="i18n-en">ARCHIVE</span></span>
+    <a class="lang on" data-lang="tr" href="?lang=tr">TR</a>
+    <a class="lang" data-lang="en" href="?lang=en">EN</a>
+  </div>
+
+  <header class="mast">
+    <img class="logo" id="logo-top" alt="KUIS AI Center">
+    <div class="rule"></div>
+    <div class="mast-title">
+      <span class="i18n-tr">BÜLTEN ARŞİVİ</span>
+      <span class="i18n-en">NEWSLETTER ARCHIVE</span>
+    </div>
+  </header>
+
+  <nav class="filter-bar" aria-label="Yıl filtresi">
+    <div class="year-pills" id="year-pills"></div>
+    <span class="count-lbl" id="count-lbl"></span>
+  </nav>
+
+  <main class="sheet">
+    <div class="grid" id="issues-grid"></div>
+  </main>
+
+  <footer class="foot">
+    <div class="top">
+      <div class="logos">
+        <img class="ku" id="logo-ku" alt="Koç Üniversitesi">
+        <span class="rule"></span>
+        <img class="kuis" id="logo-kuis" alt="KUIS AI Center">
+      </div>
+      <a href="https://ai.ku.edu.tr" target="_blank" rel="noopener" style="color:#cfe3f7;font-size:12px;font-weight:600">ai.ku.edu.tr</a>
+    </div>
+    <div class="bottom">
+      <span><span class="i18n-tr">Koç Üniversitesi İş Bankası Yapay Zekâ Merkezi</span><span class="i18n-en">Koç University İş Bank Artificial Intelligence Center</span></span>
+      <span><a href="mailto:ai-info@ku.edu.tr">ai-info@ku.edu.tr</a></span>
+    </div>
+  </footer>
+  <div class="after"></div>
+</div>
+
+<script>
+  // Yeni bir bülten CDN'de yayımlandığında bu listenin EN ÜSTÜNE tek bir kayıt eklemeniz yeterlidir.
+  const ISSUES = [
+    {
+      issue: '15',
+      year: '2026',
+      periodTr: 'KASIM – ARALIK 2026',
+      periodEn: 'NOVEMBER – DECEMBER 2026',
+      titleTr: 'Büyük Dil Modellerinde Çok Modlu Akıl Yürütme Mimarisi',
+      titleEn: 'Multimodal Reasoning Architecture in Large Language Models',
+      topicsTr: 'Büyük Dil Modelleri · Konferans Sunumu · Yeni Yayın · Bilim Söyleşisi',
+      topicsEn: 'Large Language Models · Conference Talk · New Paper · Science Talk',
+      url: 'https://ai.ku.edu.tr/media/newsletter/',
+      cover: '' // Boş bırakılırsa varsayılan kapak kullanılır; özel kapak URL veya base64 yazılabilir
+    },
+    {
+      issue: '14',
+      year: '2026',
+      periodTr: 'EYLÜL – EKİM 2026',
+      periodEn: 'SEPTEMBER – OCTOBER 2026',
+      titleTr: 'Yeni Dönem Araştırma Projeleri ve Uluslararası İş Birlikleri',
+      titleEn: 'New Term Research Projects and International Collaborations',
+      topicsTr: 'Araştırma · Yeni Yayınlar · KUIS AI Talks · Burs Duyuruları',
+      topicsEn: 'Research · New Publications · KUIS AI Talks · Fellowship Calls',
+      url: 'https://ai.ku.edu.tr/media/newsletter/',
+      cover: ''
+    }
+  ];
+
+  (function () {
+    const A = window.KUIS_ASSETS || {};
+    if (A.kuisLogoNeg) {
+      document.getElementById('logo-top').src = A.kuisLogoNeg;
+      document.getElementById('logo-kuis').src = A.kuisLogoNeg;
+    }
+    if (A.kuLogoWhite) document.getElementById('logo-ku').src = A.kuLogoWhite;
+
+    const ARR = '<svg class="ico-arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+    let activeYear = 'all';
+    let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'tr';
+
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function applyLang(next) {
+      lang = next === 'en' ? 'en' : 'tr';
+      document.documentElement.classList.toggle('en', lang === 'en');
+      document.documentElement.lang = lang;
+      document.querySelectorAll('.tabs a.lang').forEach(a => a.classList.toggle('on', a.dataset.lang === lang));
+      render();
+    }
+
+    function render() {
+      const years = [...new Set(ISSUES.map(i => i.year))].sort((a, b) => b.localeCompare(a));
+      const pills = document.getElementById('year-pills');
+      pills.innerHTML = `<button type="button" class="year-pill${activeYear === 'all' ? ' active' : ''}" data-yr="all">${lang === 'en' ? 'All' : 'Tümü'}</button>` +
+        years.map(y => `<button type="button" class="year-pill${activeYear === y ? ' active' : ''}" data-yr="${esc(y)}">${esc(y)}</button>`).join('');
+      pills.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { activeYear = b.dataset.yr; render(); }));
+
+      const list = activeYear === 'all' ? ISSUES : ISSUES.filter(i => i.year === activeYear);
+      document.getElementById('count-lbl').textContent = lang === 'en' ? `${list.length} issue(s)` : `${list.length} sayı`;
+
+      document.getElementById('issues-grid').innerHTML = list.map((it, idx) => {
+        const img = it.cover || (idx % 2 === 0 ? A.sampleCover : A.sampleNews2) || '';
+        const period = lang === 'en' ? (it.periodEn || it.periodTr) : it.periodTr;
+        const title = lang === 'en' ? (it.titleEn || it.titleTr) : it.titleTr;
+        const topics = lang === 'en' ? (it.topicsEn || it.topicsTr) : it.topicsTr;
+        const badge = lang === 'en' ? `ISSUE ${it.issue}` : `SAYI ${it.issue}`;
+        const cta = lang === 'en' ? 'Read issue' : 'Sayıyı oku';
+        return `
+          <a class="issue-card" href="${esc(it.url)}" target="_blank" rel="noopener">
+            <div class="issue-media">
+              ${img ? `<img src="${esc(img)}" alt="${esc(title)}">` : ''}
+              <span class="issue-badge">${esc(badge)}</span>
+              <span class="issue-period">${esc(period)}</span>
+            </div>
+            <div class="issue-body">
+              <h2>${esc(title)}</h2>
+              <p>${esc(topics)}</p>
+              <span class="issue-go"><span>${cta}</span>${ARR}</span>
+            </div>
+          </a>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('.tabs a.lang').forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      applyLang(a.dataset.lang);
+    }));
+    applyLang(lang);
+  })();
+</script>
+</body>
+</html>

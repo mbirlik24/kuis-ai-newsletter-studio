@@ -167,11 +167,20 @@
   // Format plain/light-markdown text into clean Brand-Kit HTML paragraphs, subheadings, lists & links
   function formatInline(text) {
     let s = esc(text);
-    // **bold**
+    // **bold** and *italic*
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
     // [label](https://...)
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     return s;
+  }
+
+  function renderInlineFigure(imgObj, cardIdx, imgIdx) {
+    if (!imgObj || !imgObj.src) return '';
+    const wCls = ['small', 'medium', 'large', 'full'].includes(imgObj.width) ? `fig-w-${imgObj.width}` : 'fig-w-full';
+    const aCls = ['left', 'right', 'center'].includes(imgObj.align) ? `fig-a-${imgObj.align}` : 'fig-a-center';
+    const cap = (imgObj.caption || '').trim();
+    return `<figure class="detail-figure ${wCls} ${aCls}"><img data-asset-key="card-inline-${cardIdx}-${imgIdx}" src="${esc(imgObj.src)}" alt="${esc(cap || 'Haber görseli')}">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
   }
 
   function buildImgStyle(pos, fit) {
@@ -186,32 +195,62 @@
     return parts.length ? ` style="${parts.join(';')}"` : '';
   }
 
-  function renderRichBody(rawText) {
+  function renderRichBody(rawText, inlineImages, cardIdx) {
     const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
-    if (!text) return '';
-    const blocks = text.split(/\n{2,}/);
+    const imgs = Array.isArray(inlineImages) ? inlineImages : [];
+    const usedImgs = new Set();
+    if (!text && !imgs.length) return '';
+    const blocks = text ? text.split(/\n{2,}/) : [];
     const out = [];
 
     for (const block of blocks) {
       const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
       if (!lines.length) continue;
 
+      const imgMatch = lines.length === 1 && lines[0].match(/^\[\[(?:GÖRSEL|GORSEL|IMG):(\d+)\]\]$/i);
+      if (imgMatch) {
+        const idx = parseInt(imgMatch[1], 10) - 1;
+        if (imgs[idx]) {
+          usedImgs.add(idx);
+          out.push(renderInlineFigure(imgs[idx], cardIdx, idx));
+        }
+        continue;
+      }
+
       if (lines.length === 1 && /^#{2,3}\s+/.test(lines[0])) {
         out.push(`<h3>${formatInline(lines[0].replace(/^#{2,3}\s+/, ''))}</h3>`);
         continue;
       }
 
-      const allBullets = lines.every(l => /^[-•*]\s+/.test(l));
-      if (allBullets) {
+      if (lines.every(l => /^>\s?/.test(l))) {
+        const q = lines.map(l => formatInline(l.replace(/^>\s?/, ''))).join('<br>');
+        out.push(`<blockquote class="detail-quote">${q}</blockquote>`);
+        continue;
+      }
+
+      if (lines.every(l => /^[-•*]\s+/.test(l))) {
         const items = lines.map(l => `<li>${formatInline(l.replace(/^[-•*]\s+/, ''))}</li>`).join('');
         out.push(`<ul>${items}</ul>`);
         continue;
       }
 
-      // Check mixed heading + paragraph inside single block
+      if (lines.every(l => /^\d+[.)]\s+/.test(l))) {
+        const items = lines.map(l => `<li>${formatInline(l.replace(/^\d+[.)]\s+/, ''))}</li>`).join('');
+        out.push(`<ol>${items}</ol>`);
+        continue;
+      }
+
       let buf = [];
       for (const line of lines) {
-        if (/^#{2,3}\s+/.test(line)) {
+        const inlineImg = line.match(/^\[\[(?:GÖRSEL|GORSEL|IMG):(\d+)\]\]$/i);
+        if (inlineImg) {
+          if (buf.length) { out.push(`<p>${buf.join('<br>')}</p>`); buf = []; }
+          const idx = parseInt(inlineImg[1], 10) - 1;
+          if (imgs[idx]) {
+            usedImgs.add(idx);
+            out.push(renderInlineFigure(imgs[idx], cardIdx, idx));
+          }
+        } else if (/^#{2,3}\s+/.test(line)) {
           if (buf.length) { out.push(`<p>${buf.join('<br>')}</p>`); buf = []; }
           out.push(`<h3>${formatInline(line.replace(/^#{2,3}\s+/, ''))}</h3>`);
         } else {
@@ -220,6 +259,12 @@
       }
       if (buf.length) out.push(`<p>${buf.join('<br>')}</p>`);
     }
+
+    imgs.forEach((im, idx) => {
+      if (!usedImgs.has(idx) && im && im.src) {
+        out.push(renderInlineFigure(im, cardIdx, idx));
+      }
+    });
     return out.join('\n          ');
   }
 
@@ -265,6 +310,13 @@
         }
         if (c.detailImage && c.detailImage.startsWith('data:')) {
           c.detailImage = `__DOM_ASSET__:card-detail-${idx}`;
+        }
+        if (Array.isArray(c.inlineImages)) {
+          c.inlineImages.forEach((im, j) => {
+            if (im && im.src && im.src.startsWith('data:')) {
+              im.src = `__DOM_ASSET__:card-inline-${idx}-${j}`;
+            }
+          });
         }
       });
     }
@@ -510,8 +562,8 @@ ${itemsHtml}
         ? c.fullContentEn
         : ((c.fullContentTr && c.fullContentTr.trim()) ? c.fullContentTr : (c.summaryEn || c.summaryTr));
 
-      const bodyTrHtml = renderRichBody(fullTrSource);
-      const bodyEnHtml = renderRichBody(fullEnSource);
+      const bodyTrHtml = renderRichBody(fullTrSource, c.inlineImages, c._idx);
+      const bodyEnHtml = renderRichBody(fullEnSource, c.inlineImages, c._idx);
       const sameBody = bodyTrHtml === bodyEnHtml;
 
       const quoteHtml = (c.quoteTr && c.quoteTr.trim())
@@ -891,8 +943,20 @@ ${fontHead}
   .detail-prose p:last-child { margin-bottom: 0; }
   .detail-prose h3 { font: 600 15px/1.3 'Poppins', sans-serif; color: var(--ink); margin: 16px 0 6px;
                      padding-left: 8px; border-left: 3px solid var(--brand-blue); }
-  .detail-prose ul { margin: 8px 0 12px 18px; }
+  .detail-prose ul, .detail-prose ol { margin: 8px 0 12px 20px; }
   .detail-prose li { margin-bottom: 5px; }
+  .detail-prose::after { content: ""; display: block; clear: both; }
+  .detail-figure { margin: 14px auto; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
+  .detail-figure img { width: 100%; height: auto; display: block; }
+  .detail-figure figcaption { padding: 6px 10px; font-size: 11.5px; color: var(--mute); border-top: 1px solid var(--line); background: rgba(12,27,62,.02); }
+  .detail-figure.fig-w-full { width: 100%; }
+  .detail-figure.fig-w-large { width: 80%; }
+  .detail-figure.fig-w-medium { width: 60%; }
+  .detail-figure.fig-w-small { width: 42%; }
+  .detail-figure.fig-a-center { margin-left: auto; margin-right: auto; }
+  .detail-figure.fig-a-left { float: left; margin: 4px 16px 10px 0; }
+  .detail-figure.fig-a-right { float: right; margin: 4px 0 10px 16px; }
+  .detail-figure.fig-w-full.fig-a-left, .detail-figure.fig-w-full.fig-a-right { float: none; margin: 14px auto; }
 
   .detail-actions { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line);
                     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -983,6 +1047,9 @@ ${fontHead}
     .detail-head-row .tag { margin-top: 0; }
     .detail-title { font-size: 17px; line-height: 1.32; }
     .detail-prose { font-size: 13.5px; line-height: 1.58; }
+    .detail-figure, .detail-figure.fig-w-large, .detail-figure.fig-w-medium, .detail-figure.fig-w-small {
+      width: 100% !important; float: none !important; margin: 12px 0 !important;
+    }
     .detail-actions { flex-direction: column-reverse; align-items: stretch; }
     .detail-btn-back, .detail-btn-ext { justify-content: center; min-height: 42px; font-size: 13px; }
     .detail-related-grid { grid-template-columns: 1fr; }
