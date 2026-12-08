@@ -184,7 +184,7 @@
   }
 
   function isRichHtml(text) {
-    return /<(p|h3|ul|ol|blockquote|figure|div|strong|em|u|hr|br)\b/i.test(String(text || ''));
+    return /<(p|h2|h3|ul|ol|blockquote|figure|div|strong|em|u|s|span|hr|br)\b/i.test(String(text || ''));
   }
 
   function sanitizeRichHtml(rawHtml, inlineImages, cardIdx) {
@@ -980,12 +980,20 @@ ${fontHead}
   :root.light .detail-prose { color: #2b3040; }
   .detail-prose p { margin-bottom: 11px; }
   .detail-prose p:last-child { margin-bottom: 0; }
+  .detail-prose h2 { font: 700 17px/1.28 'Poppins', sans-serif; color: var(--ink); margin: 18px 0 8px; }
   .detail-prose h3 { font: 600 15px/1.3 'Poppins', sans-serif; color: var(--ink); margin: 16px 0 6px;
                      padding-left: 8px; border-left: 3px solid var(--brand-blue); }
   .detail-prose ul, .detail-prose ol { margin: 8px 0 12px 20px; }
   .detail-prose li { margin-bottom: 5px; }
   .detail-prose hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
   .detail-prose u { text-underline-offset: 2px; }
+  .detail-prose s { text-decoration: line-through; opacity: .75; }
+  .detail-prose .ql-align-center { text-align: center; }
+  .detail-prose .ql-align-right { text-align: right; }
+  .detail-prose .ql-align-justify { text-align: justify; }
+  .detail-prose .ql-indent-1 { padding-left: 24px; }
+  .detail-prose .ql-indent-2 { padding-left: 48px; }
+  .detail-prose .ql-indent-3 { padding-left: 72px; }
   .detail-prose::after { content: ""; display: block; clear: both; }
   .detail-figure { margin: 14px auto; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
   .detail-figure img { width: 100%; height: auto; display: block; }
