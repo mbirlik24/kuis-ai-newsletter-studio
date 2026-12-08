@@ -268,6 +268,20 @@
     };
   }
 
+  function normalizeState(raw) {
+    const def = createDefaultState();
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    return {
+      ...def,
+      ...src,
+      defaultTheme: 'light',
+      cover: { ...def.cover, ...(src.cover && typeof src.cover === 'object' ? src.cover : {}) },
+      cards: Array.isArray(src.cards) ? src.cards : def.cards,
+      events: Array.isArray(src.events) ? src.events : def.events,
+      footer: { ...def.footer, ...(src.footer && typeof src.footer === 'object' ? src.footer : {}) }
+    };
+  }
+
   let state = loadSavedState() || createDefaultState();
   let lang = 'tr';             // single unified TR / EN toggle
   let activeTab = 'issue';
@@ -288,7 +302,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.cards)) return parsed;
+      if (parsed && Array.isArray(parsed.cards)) return normalizeState(parsed);
     } catch (e) {}
     return null;
   }
@@ -672,7 +686,12 @@
       renderIssuePanel();
     });
     document.getElementById('f-coverUrl')?.addEventListener('change', e => {
-      if (e.target.value.trim()) { cov.image = e.target.value.trim(); onDataChanged(true); }
+      const url = window.KUISGenerator.safeUrl(e.target.value, '');
+      if (url && url !== '#') {
+        cov.image = url;
+        imgWarnings.cover = '';
+        onDataChanged(true);
+      }
     });
 
     const fileInput = document.getElementById('f-coverFile');
@@ -761,7 +780,10 @@
           e.stopPropagation();
           const i = +btn.getAttribute('data-del-card');
           if (state.cards.length <= 1 && !confirm('Son içeriği silmek istiyor musunuz?')) return;
-          state.cards.splice(i, 1);
+          const removed = state.cards.splice(i, 1)[0];
+          if (removed && state.cover && state.cover.targetCardId === removed.id) {
+            state.cover.targetCardId = state.cards[0]?.id || '';
+          }
           onDataChanged(true);
         });
       });
@@ -1074,7 +1096,12 @@
       renderCardsPanel();
     });
     document.getElementById('fc-img-url')?.addEventListener('change', e => {
-      if (e.target.value.trim()) { c.image = e.target.value.trim(); onDataChanged(true); }
+      const url = window.KUISGenerator.safeUrl(e.target.value, '');
+      if (url && url !== '#') {
+        c.image = url;
+        imgWarnings[c.id] = '';
+        onDataChanged(true);
+      }
     });
 
     const detailFileInp = document.getElementById('fc-detail-file');
@@ -1583,6 +1610,8 @@
   document.getElementById('btn-reset')?.addEventListener('click', () => {
     if (!confirm('Örnek KUIS AI Bülten şablonuna sıfırlamak istiyor musunuz?')) return;
     state = createDefaultState();
+    openAddons = {};
+    imgWarnings = {};
     activeCardId = null;
     cardSubTab = 'card';
     activeEventId = null;
@@ -1600,7 +1629,7 @@
       if (file.name.toLowerCase().endsWith('.json')) {
         const parsed = JSON.parse(text);
         if (!parsed || !Array.isArray(parsed.cards)) throw new Error('Geçersiz JSON taslağı');
-        state = parsed;
+        state = normalizeState(parsed);
       } else {
         const doc = new DOMParser().parseFromString(text, 'text/html');
         const stateScript = doc.getElementById('kuis-bulten-state');
@@ -1625,8 +1654,10 @@
             c.detailImage = resolveAsset(c.detailImage);
           });
         }
-        state = parsed;
+        state = normalizeState(parsed);
       }
+      openAddons = {};
+      imgWarnings = {};
       activeCardId = null;
       cardSubTab = 'card';
       activeEventId = null;

@@ -378,9 +378,9 @@
       const btnTr = (c.buttonTr || 'Devamı →').trim();
       const btnEn = autoEnBtn(btnTr, c.buttonEn);
       const hasDetail = c.actionMode !== 'link';
-      const btnHref = hasDetail
-        ? `#oku=${c._uid}`
-        : safeUrl(c.buttonUrl, '#');
+      const resolvedLink = safeUrl(c.buttonUrl, '');
+      const hasValidLink = Boolean(resolvedLink && resolvedLink !== '#');
+      const btnHref = hasDetail ? `#oku=${c._uid}` : resolvedLink;
       const btnAttrs = hasDetail
         ? ` data-open-detail="${esc(c._uid)}"`
         : (/^https?:\/\//i.test(btnHref) ? ' target="_blank" rel="noopener"' : '');
@@ -401,7 +401,7 @@
           }${c.citationYear ? `, ${esc(c.citationYear)}` : ''}</p>`
         : '';
 
-      const actionHtml = btnTr
+      const actionHtml = (btnTr && (hasDetail || hasValidLink))
         ? `\n        <a class="more" href="${esc(btnHref)}"${btnAttrs}>${renderActionLabel(btnTr, btnEn)}</a>`
         : '';
 
@@ -1070,8 +1070,8 @@ ${detailArticlesHtml}
 <script type="application/json" id="kuis-bulten-state">${serializedState}</script>
 <script>
   (function () {
-    var TITLE_TR = ${JSON.stringify(pageTitleTr)};
-    var TITLE_EN = ${JSON.stringify(pageTitleEn)};
+    var TITLE_TR = ${JSON.stringify(pageTitleTr).replace(/</g, '\\u003c')};
+    var TITLE_EN = ${JSON.stringify(pageTitleEn).replace(/</g, '\\u003c')};
     var savedHomeScroll = 0;
     var activeDetailId = null;
 

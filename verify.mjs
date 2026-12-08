@@ -200,4 +200,13 @@ const standaloneCoverHtml = KUISGenerator.generateNewsletterHTML({
 const coverFig = (standaloneCoverHtml.match(/<figure class="cover[\s\S]*?<\/figure>/) || [''])[0];
 assert.ok(coverFig.includes('<h1>') && !coverFig.includes('<h1><a '), 'Standalone cover must render plain h1 without link');
 
+// Edge case: XSS / </script> kaçışı ve boş linkli kartta kırık # buton çıkmaması
+const edgeHtml = KUISGenerator.generateNewsletterHTML({
+  ...testState,
+  issueNumber: '99</script><script>alert(1)</script>',
+  cards: [{ ...testState.cards[1], actionMode: 'link', buttonUrl: '' }]
+}, KUIS_ASSETS);
+assert.ok(!edgeHtml.includes('<script>alert(1)</script>'), 'Inline script strings must escape </script>');
+assert.ok(!edgeHtml.includes('class="more" href="#"'), 'Link-mode card with empty URL must not render dead # button');
+
 console.log('✓ All generator assertions passed! Output size:', Math.round(Buffer.byteLength(html) / 1024), 'KB');
