@@ -663,7 +663,7 @@ ${itemsHtml}
             </div>
             ${c.authorMetaTr ? `<div class="detail-meta">${renderBilingualInline(c.authorMetaTr, c.authorMetaEn)}</div>` : ''}
             ${citeHtml}
-            ${(c.summaryTr && c.fullContentTr && c.fullContentTr.trim() && c.summaryTr.trim() !== c.fullContentTr.trim())
+            ${(c.showSummaryInDetail === true && c.summaryTr && c.fullContentTr && c.fullContentTr.trim() && c.summaryTr.trim() !== c.fullContentTr.trim())
               ? `<p class="detail-lead">${renderBilingualInline(c.summaryTr, c.summaryEn)}</p>`
               : ''}
             ${quoteHtml}

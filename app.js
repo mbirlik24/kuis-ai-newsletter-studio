@@ -1102,6 +1102,7 @@
         </div>
 
         <div class="chips-row">
+          <button type="button" class="chip${c.showSummaryInDetail ? ' active' : ''}" id="btn-toggle-detail-lead">${c.showSummaryInDetail ? '✓' : '+'} Kart Özetini Üstte Göster</button>
           <button type="button" class="chip${showExtLink ? ' active' : ''}" data-chip="link">${showExtLink ? '✓' : '+'} Sayfa Altı Link Butonu</button>
           <button type="button" class="chip${showDetailImg ? ' active' : ''}" data-chip="detailImg">${showDetailImg ? '✓' : '+'} Farklı Kapak Görseli</button>
           <button type="button" class="chip${showMeta ? ' active' : ''}" data-chip="meta">${showMeta ? '✓' : '+'} Yazar / Foto Kredisi</button>
@@ -1641,6 +1642,11 @@
         inlineImgInp.value = '';
       });
     }
+
+    document.getElementById('btn-toggle-detail-lead')?.addEventListener('click', () => {
+      c.showSummaryInDetail = !c.showSummaryInDetail;
+      onDataChanged(true);
+    });
 
     // Addon chips (açıkken tıklayınca kesin kapanır, kapalıyken açılır)
     const curChipOpen = { quote: showQuote, cite: showCite, link: showExtLink, btn: showBtnText, meta: showMeta, detailImg: showDetailImg };
