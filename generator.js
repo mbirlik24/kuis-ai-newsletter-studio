@@ -130,9 +130,10 @@
       };
     }
     const m = MONTHS.find(x => x.id === state.monthId) || BIMONTHLY_STD[5];
-    const yr = String(state.year || '2026').trim();
+    const fallbackYr = String(new Date().getFullYear());
+    const yr = String(state.year || fallbackYr).trim();
     if (m.crossYear) {
-      const nextYr = String((parseInt(yr, 10) || 2026) + 1);
+      const nextYr = String((parseInt(yr, 10) || Number(fallbackYr)) + 1);
       return {
         trTitle: `${m.trStart} ${yr} – ${m.trEnd} ${nextYr}`,
         trBar: `${m.trStartUpper} ${yr} – ${m.trEndUpper} ${nextYr}`,

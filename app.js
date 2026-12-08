@@ -1,6 +1,11 @@
 // KUIS AI Newsletter Studio — Minimal, distraction-free UX with 100% full capability
 (function () {
+  const SCHEMA_VERSION = 2;
   const STORAGE_KEY = 'kuis_ai_newsletter_studio_v1';
+  const IDB_NAME = 'kuis_newsletter_studio_db';
+  const IDB_STORE = 'drafts';
+  const IDB_KEY = 'current';
+  const CURRENT_YEAR = String(new Date().getFullYear());
   const A = window.KUIS_ASSETS || {};
   const { MONTHS, generateNewsletterHTML, getMonthMeta, slugify } = window.KUISGenerator;
 
@@ -17,10 +22,11 @@
 
   function createDefaultState() {
     return {
+      schemaVersion: SCHEMA_VERSION,
       issueNumber: '15',
       monthMode: 'preset',
       monthId: '11-12',
-      year: '2026',
+      year: CURRENT_YEAR,
       customPeriodTr: '',
       customPeriodEn: '',
       prevIssueUrl: 'https://ai.ku.edu.tr/media/newsletter/',
@@ -268,18 +274,86 @@
     };
   }
 
+  // Şema göçü ve normalizasyon: 2026'da üretilen eski .html/.json dosyaları yıllar sonra da sorunsuz açılır
   function normalizeState(raw) {
     const def = createDefaultState();
     const src = (raw && typeof raw === 'object') ? raw : {};
     return {
       ...def,
       ...src,
+      schemaVersion: SCHEMA_VERSION,
       defaultTheme: 'light',
       cover: { ...def.cover, ...(src.cover && typeof src.cover === 'object' ? src.cover : {}) },
       cards: Array.isArray(src.cards) ? src.cards : def.cards,
       events: Array.isArray(src.events) ? src.events : def.events,
       footer: { ...def.footer, ...(src.footer && typeof src.footer === 'object' ? src.footer : {}) }
     };
+  }
+
+  // IndexedDB kalıcı depolama (localStorage'ın 5 MB sınırına takılmadan onlarca görselli taslakları güvenle saklar)
+  function openDraftDB() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') { reject(new Error('no-idb')); return; }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbLoadDraft() {
+    try {
+      const db = await openDraftDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) { return null; }
+  }
+
+  async function idbSaveDraft(data) {
+    try {
+      const db = await openDraftDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(data, IDB_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Geri Al (Undo) yığını — yanlışlıkla silinen kart/etkinlik veya sıfırlamalar tek tıkla kurtarılır
+  const undoStack = [];
+  function pushUndoSnapshot() {
+    try {
+      undoStack.push(JSON.stringify(state));
+      if (undoStack.length > 25) undoStack.shift();
+      syncUndoButton();
+    } catch (e) {}
+  }
+
+  function syncUndoButton() {
+    const btn = document.getElementById('btn-undo');
+    if (btn) btn.hidden = undoStack.length === 0;
+  }
+
+  function performUndo() {
+    if (!undoStack.length) return;
+    try {
+      state = normalizeState(JSON.parse(undoStack.pop()));
+      activeCardId = null;
+      cardSubTab = 'card';
+      activeEventId = null;
+      previewDetailSlug = null;
+      syncUndoButton();
+      onDataChanged(true, { forceHome: true });
+    } catch (e) {}
   }
 
   let state = loadSavedState() || createDefaultState();
@@ -308,12 +382,23 @@
   }
 
   let saveTimer = null;
+  let hasUnsaved = false;
   function scheduleSave() {
+    hasUnsaved = true;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    saveTimer = setTimeout(async () => {
+      const ok = await idbSaveDraft(state);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {
+        if (ok) { try { localStorage.removeItem(STORAGE_KEY); } catch (_) {} }
+      }
+      hasUnsaved = false;
     }, 300);
   }
+  window.addEventListener('beforeunload', () => {
+    if (hasUnsaved) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+  });
 
   let previewTimer = null;
   function schedulePreview(immediate, navOpts) {
@@ -550,7 +635,7 @@
           </div>
           <div class="field">
             <span class="lbl">Yıl</span>
-            <input type="number" id="f-year" value="${escAttr(state.year)}" min="2020" max="2040">
+            <input type="number" id="f-year" value="${escAttr(state.year)}" min="2020" max="${new Date().getFullYear() + 15}">
           </div>
           <div class="field">
             <span class="lbl">Sayı</span>
@@ -780,6 +865,7 @@
           e.stopPropagation();
           const i = +btn.getAttribute('data-del-card');
           if (state.cards.length <= 1 && !confirm('Son içeriği silmek istiyor musunuz?')) return;
+          pushUndoSnapshot();
           const removed = state.cards.splice(i, 1)[0];
           if (removed && state.cover && state.cover.targetCardId === removed.id) {
             state.cover.targetCardId = state.cards[0]?.id || '';
@@ -1271,6 +1357,7 @@
       host.querySelectorAll('[data-del-ev]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
+          pushUndoSnapshot();
           state.events.splice(+btn.getAttribute('data-del-ev'), 1);
           onDataChanged(true);
         });
@@ -1607,8 +1694,17 @@
     window.open(url + hash, '_blank');
   });
 
+  document.getElementById('btn-undo')?.addEventListener('click', performUndo);
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      if (undoStack.length) { e.preventDefault(); performUndo(); }
+    }
+  });
+
   document.getElementById('btn-reset')?.addEventListener('click', () => {
     if (!confirm('Örnek KUIS AI Bülten şablonuna sıfırlamak istiyor musunuz?')) return;
+    pushUndoSnapshot();
     state = createDefaultState();
     openAddons = {};
     imgWarnings = {};
@@ -1748,5 +1844,15 @@
 
   renderAllPanels();
   syncToolbarUI();
+  syncUndoButton();
   updatePreview();
+
+  // IndexedDB'deki büyük taslak varsa açılışta senkronize et (localStorage sınırını aşan taslaklar için)
+  idbLoadDraft().then(saved => {
+    if (saved && Array.isArray(saved.cards)) {
+      state = normalizeState(saved);
+      renderAllPanels();
+      schedulePreview(true);
+    }
+  });
 })();
