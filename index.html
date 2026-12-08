@@ -72,9 +72,16 @@
     <!-- SAĞ: CANLI ÖNİZLEME (MASAÜSTÜ & GERÇEK TELEFON BOYUTU) -->
     <section class="preview-pane">
       <div class="preview-bar">
-        <div class="seg" id="preview-device-seg">
-          <button type="button" class="active" data-device="desktop">Masaüstü</button>
-          <button type="button" data-device="mobile">Telefon</button>
+        <div class="preview-left">
+          <div class="seg" id="preview-device-seg">
+            <button type="button" class="active" data-device="desktop">Masaüstü</button>
+            <button type="button" data-device="mobile">Telefon</button>
+          </div>
+          <div class="zoom-ctrl" id="preview-zoom-ctrl" title="Masaüstü tarayıcı ekranı ölçeği">
+            <button type="button" id="btn-zoom-out" title="Uzaklaştır">−</button>
+            <button type="button" id="btn-zoom-fit" class="active" title="Tarayıcı ekranını panele otomatik sığdır">Sığdır</button>
+            <button type="button" id="btn-zoom-in" title="Yakınlaştır">+</button>
+          </div>
         </div>
 
         <div class="preview-right">

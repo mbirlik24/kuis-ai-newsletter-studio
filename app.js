@@ -2269,6 +2269,114 @@
     });
   })();
 
+  // d) Sağ Masaüstü Önizleme: Gerçek tarayıcı ekranı ölçeklendirme (Sığdır + − / +)
+  (function initDesktopViewportScale() {
+    const stage = document.getElementById('preview-stage');
+    const shell = document.getElementById('desktop-shell');
+    const frame = document.getElementById('preview-frame-desktop');
+    const ctrl = document.getElementById('preview-zoom-ctrl');
+    const btnOut = document.getElementById('btn-zoom-out');
+    const btnFit = document.getElementById('btn-zoom-fit');
+    const btnIn = document.getElementById('btn-zoom-in');
+    const devSeg = document.getElementById('preview-device-seg');
+    if (!stage || !shell || !frame || !ctrl) return;
+
+    const VIRTUAL_W = 1020;
+    const STEPS = [0.5, 0.65, 0.75, 0.85, 1.0, 1.15, 1.25];
+    let zoomMode = 'fit'; // 'fit' | 'manual'
+    let manualScale = 1.0;
+
+    function applyDesktopScale() {
+      const isPhone = document.getElementById('phone-stage-wrap') && !document.getElementById('phone-stage-wrap').hidden;
+      ctrl.hidden = isPhone;
+      if (isPhone || window.innerWidth <= 860) {
+        shell.style.width = '';
+        shell.style.maxWidth = '';
+        shell.style.height = '';
+        shell.style.position = '';
+        frame.style.position = '';
+        frame.style.top = '';
+        frame.style.left = '';
+        frame.style.width = '';
+        frame.style.maxWidth = '';
+        frame.style.height = '';
+        frame.style.transform = '';
+        frame.style.transformOrigin = '';
+        stage.style.overflow = '';
+        stage.style.alignItems = '';
+        stage.style.justifyContent = '';
+        return;
+      }
+
+      const cs = getComputedStyle(stage);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const availW = Math.max(260, stage.clientWidth - padX);
+      const availH = Math.max(260, stage.clientHeight - padY);
+
+      const fitScale = Math.min(1, availW / VIRTUAL_W);
+      const scale = zoomMode === 'fit' ? fitScale : manualScale;
+      const pct = Math.round(scale * 100);
+
+      const visualW = Math.round(VIRTUAL_W * scale);
+      const visualH = Math.round(availH);
+
+      shell.style.position = 'relative';
+      shell.style.width = visualW + 'px';
+      shell.style.maxWidth = 'none';
+      shell.style.height = visualH + 'px';
+      shell.style.flexShrink = '0';
+
+      frame.style.position = 'absolute';
+      frame.style.top = '0';
+      frame.style.left = '0';
+      frame.style.width = VIRTUAL_W + 'px';
+      frame.style.maxWidth = 'none';
+      frame.style.height = Math.round(visualH / scale) + 'px';
+      frame.style.transform = `scale(${scale})`;
+      frame.style.transformOrigin = 'top left';
+
+      const overflowsX = visualW > availW + 2;
+      stage.style.overflow = overflowsX ? 'auto' : 'hidden';
+      stage.style.justifyContent = overflowsX ? 'flex-start' : 'center';
+      stage.style.alignItems = 'center';
+
+      if (btnFit) {
+        btnFit.classList.toggle('active', zoomMode === 'fit');
+        btnFit.textContent = zoomMode === 'fit' ? (pct < 100 ? `Sığdır · %${pct}` : 'Sığdır') : `%${pct}`;
+      }
+    }
+
+    function stepZoom(dir) {
+      const curScale = zoomMode === 'fit'
+        ? Math.min(1, Math.max(260, stage.clientWidth - 32) / VIRTUAL_W)
+        : manualScale;
+      let next = curScale;
+      if (dir > 0) {
+        next = STEPS.find(s => s > curScale + 0.02) ?? STEPS[STEPS.length - 1];
+      } else {
+        next = [...STEPS].reverse().find(s => s < curScale - 0.02) ?? STEPS[0];
+      }
+      zoomMode = 'manual';
+      manualScale = next;
+      applyDesktopScale();
+    }
+
+    btnOut?.addEventListener('click', () => stepZoom(-1));
+    btnIn?.addEventListener('click', () => stepZoom(1));
+    btnFit?.addEventListener('click', () => {
+      zoomMode = 'fit';
+      applyDesktopScale();
+    });
+    devSeg?.addEventListener('click', () => requestAnimationFrame(applyDesktopScale));
+
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => applyDesktopScale()).observe(stage);
+    }
+    window.addEventListener('resize', applyDesktopScale);
+    requestAnimationFrame(applyDesktopScale);
+  })();
+
   renderAllPanels();
   syncToolbarUI();
   syncUndoButton();
