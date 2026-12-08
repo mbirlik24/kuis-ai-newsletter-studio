@@ -635,7 +635,7 @@
           </div>
           <div class="field">
             <span class="lbl">Yıl</span>
-            <input type="number" id="f-year" value="${escAttr(state.year)}" min="2020" max="${new Date().getFullYear() + 15}">
+            <input type="number" id="f-year" value="${escAttr(state.year)}" min="2000" max="${new Date().getFullYear() + 15}">
           </div>
           <div class="field">
             <span class="lbl">Sayı</span>
@@ -1729,28 +1729,87 @@
       } else {
         const doc = new DOMParser().parseFromString(text, 'text/html');
         const stateScript = doc.getElementById('kuis-bulten-state');
-        if (!stateScript) {
-          alert('Bu HTML dosyasında gömülü düzenleme verisi bulunamadı.');
-          importInput.value = '';
-          return;
-        }
-        const parsed = JSON.parse(stateScript.textContent);
-        const resolveAsset = val => {
-          if (typeof val === 'string' && val.startsWith('__DOM_ASSET__:')) {
-            const key = val.slice('__DOM_ASSET__:'.length);
-            const imgEl = doc.querySelector(`img[data-asset-key="${key}"]`);
-            return imgEl ? (imgEl.getAttribute('src') || '') : '';
+        if (stateScript) {
+          const parsed = JSON.parse(stateScript.textContent);
+          const resolveAsset = val => {
+            if (typeof val === 'string' && val.startsWith('__DOM_ASSET__:')) {
+              const key = val.slice('__DOM_ASSET__:'.length);
+              const imgEl = doc.querySelector(`img[data-asset-key="${key}"]`);
+              return imgEl ? (imgEl.getAttribute('src') || '') : '';
+            }
+            return val;
+          };
+          if (parsed.cover) parsed.cover.image = resolveAsset(parsed.cover.image);
+          if (Array.isArray(parsed.cards)) {
+            parsed.cards.forEach(c => {
+              c.image = resolveAsset(c.image);
+              c.detailImage = resolveAsset(c.detailImage);
+            });
           }
-          return val;
-        };
-        if (parsed.cover) parsed.cover.image = resolveAsset(parsed.cover.image);
-        if (Array.isArray(parsed.cards)) {
-          parsed.cards.forEach(c => {
-            c.image = resolveAsset(c.image);
-            c.detailImage = resolveAsset(c.detailImage);
+          state = normalizeState(parsed);
+        } else {
+          // Stüdyo öncesi eski arşiv HTML'leri için DOM'dan otomatik içe aktarma
+          const legacyCards = [...doc.querySelectorAll('main.sheet article.card')];
+          if (!legacyCards.length) {
+            alert('Bu HTML dosyasında tanınabilir bülten içeriği bulunamadı.');
+            importInput.value = '';
+            return;
+          }
+          const txt = el => (el ? el.textContent.trim() : '');
+          const base = createDefaultState();
+          const issueText = txt(doc.querySelector('.tabs span'));
+          const numMatch = issueText.match(/\d+/);
+          if (numMatch) base.issueNumber = numMatch[0];
+
+          const curMonthText = txt(doc.querySelector('.month .cur'));
+          const yrMatch = curMonthText.match(/\b(20\d{2})\b/);
+          if (yrMatch) base.year = yrMatch[1];
+          const matchedM = MONTHS.find(m => curMonthText.toLocaleUpperCase('tr-TR').includes(m.trUpper));
+          if (matchedM) { base.monthMode = 'preset'; base.monthId = matchedM.id; }
+          else if (curMonthText) { base.monthMode = 'custom'; base.customPeriodTr = curMonthText; }
+
+          const covEl = doc.querySelector('figure.cover');
+          if (covEl) {
+            base.cover.show = true;
+            base.cover.image = covEl.querySelector('img')?.getAttribute('src') || base.cover.image;
+            base.cover.titleTr = txt(covEl.querySelector('h1'));
+            base.cover.topicsTr = txt(covEl.querySelector('.topics'));
+          } else {
+            base.cover.show = false;
+          }
+
+          base.cards = legacyCards.map((el, i) => {
+            const tagEl = el.querySelector('.tag');
+            const tagCls = tagEl ? tagEl.className : '';
+            const tagColor = tagCls.includes('pub') ? 'blue' : tagCls.includes('evt') ? 'teal' : tagCls.includes('nav') ? 'navy' : 'red';
+            const layout = el.closest('.pair') ? 'pair' : el.classList.contains('flip') ? 'side-right' : 'side-left';
+            const moreEl = el.querySelector('a.more');
+            const moreHref = moreEl?.getAttribute('href') || '';
+            const isExt = /^https?:\/\//i.test(moreHref);
+            return {
+              id: 'imp-' + i + '-' + Date.now(),
+              anchorId: el.id || '',
+              layout,
+              tagTr: txt(tagEl), tagEn: '',
+              tagColor,
+              image: el.querySelector('.media img')?.getAttribute('src') || '',
+              detailImage: '', altTr: '', credit: txt(el.querySelector('.credit')),
+              titleTr: txt(el.querySelector('h2')), titleEn: '',
+              summaryTr: txt(el.querySelector('p.summary')), summaryEn: '',
+              quoteTr: txt(el.querySelector('blockquote')?.childNodes[0]), quoteEn: '',
+              quoteAuthorTr: txt(el.querySelector('blockquote cite')), quoteAuthorEn: '',
+              citationTr: txt(el.querySelector('p.cite')), citationEn: '',
+              citationVenueTr: '', citationVenueEn: '', citationYear: '',
+              authorMetaTr: '', authorMetaEn: '',
+              buttonTr: txt(moreEl) || 'Devamı →', buttonEn: '',
+              actionMode: isExt ? 'link' : 'detail',
+              fullContentTr: '', fullContentEn: '',
+              buttonUrl: isExt ? moreHref : '',
+              externalBtnTr: 'İlgili Bağlantıya Git →', externalBtnEn: 'Open External Link →'
+            };
           });
+          state = normalizeState(base);
         }
-        state = normalizeState(parsed);
       }
       openAddons = {};
       imgWarnings = {};
