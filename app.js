@@ -2182,6 +2182,93 @@
     document.querySelectorAll('.is-dragging, .drop-before, .drop-after').forEach(r => r.classList.remove('is-dragging', 'drop-before', 'drop-after'));
   });
 
+  // c) Sürüklenebilir sol/sağ panel ayırıcı + Sağ Önizleme Büyüt/Küçült (responsive + localStorage)
+  (function initWorkspaceResizer() {
+    const ws = document.querySelector('.workspace');
+    const handle = document.getElementById('split-resizer');
+    const toggleBtn = document.getElementById('btn-toggle-preview-size');
+    if (!ws || !handle) return;
+
+    const SPLIT_KEY = 'kuis_studio_editor_w';
+    const DEFAULT_W = 440;
+    const MIN_EDITOR = 320;
+    const MIN_PREVIEW = 360;
+
+    const clampWidth = w => {
+      const maxEditor = Math.max(MIN_EDITOR, Math.min(720, window.innerWidth - MIN_PREVIEW - 8));
+      return Math.round(Math.max(MIN_EDITOR, Math.min(maxEditor, w)));
+    };
+
+    const applyWidth = (w, persist) => {
+      const cw = clampWidth(w);
+      ws.style.setProperty('--editor-w', cw + 'px');
+      if (persist) {
+        try { localStorage.setItem(SPLIT_KEY, String(cw)); } catch (e) {}
+      }
+      if (typeof updatePhoneScale === 'function') updatePhoneScale();
+    };
+
+    try {
+      const saved = parseInt(localStorage.getItem(SPLIT_KEY) || '', 10);
+      if (Number.isFinite(saved) && saved >= MIN_EDITOR) applyWidth(saved, false);
+    } catch (e) {}
+
+    let dragging = false;
+    handle.addEventListener('pointerdown', e => {
+      if (ws.classList.contains('preview-expanded')) return;
+      dragging = true;
+      ws.classList.add('is-resizing');
+      handle.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      applyWidth(e.clientX, false);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      ws.classList.remove('is-resizing');
+      const cur = parseInt(getComputedStyle(ws).getPropertyValue('--editor-w'), 10);
+      if (Number.isFinite(cur)) applyWidth(cur, true);
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    handle.addEventListener('dblclick', () => applyWidth(DEFAULT_W, true));
+    handle.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const cur = parseInt(getComputedStyle(ws).getPropertyValue('--editor-w'), 10) || DEFAULT_W;
+      applyWidth(cur + (e.key === 'ArrowRight' ? 24 : -24), true);
+    });
+
+    const ICO_MAX = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>';
+    const ICO_MIN = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>';
+
+    const setPreviewExpanded = expanded => {
+      ws.classList.toggle('preview-expanded', expanded);
+      if (toggleBtn) {
+        toggleBtn.innerHTML = expanded ? `${ICO_MIN}<span>Küçült</span>` : `${ICO_MAX}<span>Büyüt</span>`;
+        toggleBtn.classList.toggle('active', expanded);
+      }
+      if (typeof updatePhoneScale === 'function') requestAnimationFrame(updatePhoneScale);
+    };
+
+    toggleBtn?.addEventListener('click', () => {
+      setPreviewExpanded(!ws.classList.contains('preview-expanded'));
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth <= 860 && ws.classList.contains('preview-expanded')) {
+        setPreviewExpanded(false);
+      } else if (window.innerWidth > 860) {
+        const cur = parseInt(ws.style.getPropertyValue('--editor-w'), 10);
+        if (Number.isFinite(cur)) applyWidth(cur, false);
+      }
+    });
+  })();
+
   renderAllPanels();
   syncToolbarUI();
   syncUndoButton();

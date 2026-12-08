@@ -132,21 +132,124 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .btn-download:hover { background: #8c1426; }
 
-/* ---------- Split Workspace ---------- */
+/* ---------- Split Workspace (Sürüklenebilir + Büyütülebilir) ---------- */
 .workspace {
+  --editor-w: 440px;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 440px 1fr;
+  grid-template-columns: var(--editor-w) 8px minmax(320px, 1fr);
+}
+.workspace.is-resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+.workspace.is-resizing iframe { pointer-events: none; }
+.workspace.preview-expanded {
+  grid-template-columns: 0px 0px 1fr;
+}
+.workspace.preview-expanded .editor-pane,
+.workspace.preview-expanded .split-resizer {
+  overflow: hidden;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.split-resizer {
+  position: relative;
+  cursor: col-resize;
+  background: var(--bg);
+  touch-action: none;
+  z-index: 20;
+}
+.split-resizer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--line);
+  transition: background .15s, width .15s;
+}
+.split-resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 36px;
+  border-radius: 99px;
+  transform: translate(-50%, -50%);
+  background: #cbd5e1;
+  opacity: .75;
+  transition: background .15s, height .15s, opacity .15s;
+}
+.split-resizer:hover::before,
+.workspace.is-resizing .split-resizer::before {
+  width: 2px;
+  background: rgba(32, 104, 176, .45);
+}
+.split-resizer:hover::after,
+.workspace.is-resizing .split-resizer::after {
+  height: 52px;
+  background: var(--blue);
+  opacity: 1;
+}
+
+/* İnce, modern kaydırma çubukları (Windows kalın gri çubuk yerine) */
+.editor-scroll,
+.ql-editor,
+.preview-stage {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, .30) transparent;
+}
+.editor-scroll::-webkit-scrollbar,
+.ql-editor::-webkit-scrollbar,
+.preview-stage::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.editor-scroll::-webkit-scrollbar-track,
+.ql-editor::-webkit-scrollbar-track,
+.preview-stage::-webkit-scrollbar-track {
+  background: transparent;
+}
+.editor-scroll::-webkit-scrollbar-thumb,
+.ql-editor::-webkit-scrollbar-thumb,
+.preview-stage::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, .26);
+  border-radius: 99px;
+}
+.editor-scroll::-webkit-scrollbar-thumb:hover,
+.ql-editor::-webkit-scrollbar-thumb:hover,
+.preview-stage::-webkit-scrollbar-thumb:hover {
+  background: rgba(12, 27, 62, .48);
+}
+.editor-scroll::-webkit-scrollbar-button,
+.ql-editor::-webkit-scrollbar-button,
+.preview-stage::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* ---------- Calm Left Editor ---------- */
 .editor-pane {
   background: var(--panel);
-  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: editor;
+}
+.preview-pane {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: preview;
 }
 
 .nav-tabs {
@@ -782,11 +885,12 @@ details.quiet .quiet-body {
 .mobile-view-bar { display: none; }
 
 @media (max-width: 1020px) {
-  .workspace { grid-template-columns: 390px 1fr; }
+  .workspace { --editor-w: 380px; }
 }
 
 /* ---------- Mobil & Tablet Uyumlu Stüdyo (<= 860px) ---------- */
 @media (max-width: 860px) {
+  .split-resizer, #btn-toggle-preview-size { display: none !important; }
   .topbar { height: 48px; padding: 0 12px; gap: 8px; }
   .brand img { height: 22px; }
   .brand .divider, .brand-title { display: none; }
@@ -1099,3 +1203,22 @@ details.quiet .quiet-body {
   box-shadow: none !important;
 }
 .fig-cap-input:focus { background: #fff !important; color: var(--ink) !important; }
+
+/* Panel genişliğine göre akıllı responsive uyum (dar / geniş sürükleme) */
+@container editor (max-width: 375px) {
+  .nav-tabs { padding: 0 6px; }
+  .nav-tab { font-size: 11.5px; }
+  .editor-scroll { padding: 12px 12px 32px; }
+  .media-layout-box { grid-template-columns: 1fr; gap: 9px; }
+  .thumb-uploader { width: 100%; height: 118px; }
+  .cols-2, .cols-date { grid-template-columns: 1fr; }
+}
+@container editor (min-width: 540px) {
+  .editor-scroll { padding: 18px 22px 44px; }
+  .wysiwyg-shell .ql-editor { max-height: 560px; }
+}
+@container preview (max-width: 540px) {
+  .preview-bar { padding: 0 10px; gap: 6px; }
+  .preview-stage { padding: 10px; }
+  .btn-open { padding: 0 8px; font-size: 11px; }
+}
